@@ -4,14 +4,17 @@ export function HeroSection() {
   return (
     <section className="hero">
       <div className="hero-copy">
-        <p className="eyebrow">MEDICAL HUB / ELECTROLYTES</p>
+        <p className="eyebrow">MEDICAL HUB · EMERGENCY SERIES</p>
         <h1>電解質異常診断支援 <span>Ca</span></h1>
         <p className="subtitle">Calcium Disorder Navigator</p>
-        <p className="lead">補正Caと臨床所見から、緊急度と次の一手を短時間で整理します。</p>
-        <a className="primary-button" href="#step1">評価を開始する <span>↓</span></a>
+        <p className="lead">研修医から専門医まで、補正Ca・症状・緊急度を30秒で整理する初期対応ナビゲーター。</p>
+        <div className="hero-actions">
+          <a className="primary-button" href="#step1">初期評価を開始 <span>↓</span></a>
+          <span className="privacy-note">ブラウザ内処理 · 保存・送信なし</span>
+        </div>
       </div>
       <div className="hero-guide">
-        <div className="speech">まず、補正Caと症状から<br />緊急度を確認しましょう。</div>
+        <div className="speech"><strong>診療ガイド</strong><span>補正Ca、症状、Red Flagの順に確認しましょう。</span></div>
         <CalciumNavigatorCharacter />
       </div>
     </section>

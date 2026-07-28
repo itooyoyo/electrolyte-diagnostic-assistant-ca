@@ -1,8 +1,15 @@
 export function AppHeader() {
   return (
     <header className="app-header">
-      <a href="#" className="brand"><span className="brand-mark">Ca</span><span>Medical Hub<small>Calcium Disorder Navigator</small></span></a>
-      <a href="#disclaimer" className="header-link">ご利用前に</a>
+      <a href="#" className="brand">
+        <span className="brand-mark">DI</span>
+        <span>Dr. Ito Medical Apps<small>MEDICAL HUB · EMERGENCY SERIES</small></span>
+      </a>
+      <nav className="header-nav" aria-label="ページ内ナビゲーション">
+        <a href="#about">About</a>
+        <a href="#step1">Start</a>
+        <a href="#disclaimer">ご利用前に</a>
+      </nav>
     </header>
   );
 }
