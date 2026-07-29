@@ -6,13 +6,12 @@ export function CalciumNavigatorCharacter({ status = "normal" }: { status?: Calc
     <div className={`navigator ${status}`}>
       <span className="character-aura" aria-hidden="true" />
       <Image
-        src="/guide-character.png"
+        src="/medical-ai-commander.png"
         alt="Medical Hub救急シリーズの診療ガイド"
-        width={520}
-        height={467}
+        width={953}
+        height={1651}
         priority={status === "normal"}
       />
-      <span className="calcium-node" aria-hidden="true">Ca</span>
     </div>
   );
 }

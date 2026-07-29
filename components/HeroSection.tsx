@@ -14,6 +14,15 @@ export function HeroSection() {
         </div>
       </div>
       <div className="hero-guide">
+        <div className="analysis-hud" aria-hidden="true">
+          <span className="hud-ring hud-ring-outer" />
+          <span className="hud-ring hud-ring-inner" />
+          <span className="hud-scan" />
+          <span className="hud-label">ION ANALYSIS</span>
+          <span className="hud-ion hud-ion-one">Ca²⁺</span>
+          <span className="hud-ion hud-ion-two">Ca²⁺</span>
+          <span className="hud-data">98.7%</span>
+        </div>
         <div className="speech"><strong>診療ガイド</strong><span>補正Ca、症状、Red Flagの順に確認しましょう。</span></div>
         <CalciumNavigatorCharacter />
       </div>
