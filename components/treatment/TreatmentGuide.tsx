@@ -40,6 +40,12 @@ export function TreatmentGuide() {
   const [characterVisible, setCharacterVisible] = useState(true);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
+    const saved = window.localStorage.getItem("calcium-treatment-character-visible");
+    if (saved === null) return;
+    const timer = window.setTimeout(() => setCharacterVisible(saved === "true"), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
     const saved = window.localStorage.getItem("calcium-differential-input");
     if (!saved) return;
     try {
@@ -77,6 +83,10 @@ export function TreatmentGuide() {
   const toggle = (key: "symptoms" | "contexts", id: string) =>
     setInput((current) => ({ ...current, [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id] }));
   const setMode = (mode: TreatmentMode) => setInput((current) => ({ ...current, mode }));
+  const toggleTreatmentCharacter = () => setCharacterVisible((current) => {
+    window.localStorage.setItem("calcium-treatment-character-visible", String(!current));
+    return !current;
+  });
   const copy = async () => {
     await navigator.clipboard.writeText([
       `${input.mode === "hyper" ? "高Ca" : "低Ca"}治療ガイド：${assessment.severityLabel}`,
@@ -92,7 +102,7 @@ export function TreatmentGuide() {
     <section id="treatment-guide" className="treatment-shell">
       <div className="treatment-heading">
         <div><p className="eyebrow">TREATMENT GUIDE</p><h2>高Ca・低Ca 治療ガイド</h2><p>診断とは独立した治療支援・教育機能です。入力から処方を自動確定しません。</p></div>
-        <button type="button" className="character-toggle" onClick={() => setCharacterVisible((value) => !value)}>AIガイド {characterVisible ? "OFF" : "ON"}</button>
+        <button type="button" className="character-toggle" onClick={toggleTreatmentCharacter}>AIガイド {characterVisible ? "OFF" : "ON"}</button>
       </div>
 
       <nav className="treatment-mode" aria-label="治療対象">
@@ -124,7 +134,7 @@ export function TreatmentGuide() {
         <section className="treatment-recommendations"><h3>整理された治療候補</h3>{assessment.recommendations.map((item) => <p key={item}>→ {item}</p>)}</section>
         {assessment.consultation.length > 0 && <section className="consultation-card"><h3>専門科相談</h3>{assessment.consultation.map((item) => <p key={item}>{item}</p>)}</section>}
 
-        {characterVisible && <aside className="treatment-character"><Image src="/medical-ai-commander.png" alt="" width={953} height={1651} /><p>{assessment.message}</p></aside>}
+        {characterVisible && <aside className="treatment-character"><Image src="/medical-ai-commander-3head.png" alt="ブラックアーマーと青いバイザーを備えた小型の医療AIナビゲーター" width={953} height={1650} /><p>{assessment.message}</p></aside>}
 
         <section><div className="treatment-section-title"><span>MEDICATIONS</span><h3>薬剤・治療カード</h3></div>
           {activeMedications.length ? <div className="medication-list">{activeMedications.map((item) => <MedicationCard key={item.id} medication={item} />)}</div> : <p className="empty-treatment">現在の入力では強力な薬物治療を自動提示しません。原因、脱水、症状を評価してください。</p>}

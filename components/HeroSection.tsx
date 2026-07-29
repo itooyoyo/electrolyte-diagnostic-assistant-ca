@@ -1,4 +1,4 @@
-import { CalciumNavigatorCharacter } from "./CalciumNavigatorCharacter";
+import { CharacterGuide } from "./CharacterGuide";
 
 export function HeroSection() {
   return (
@@ -23,8 +23,7 @@ export function HeroSection() {
           <span className="hud-ion hud-ion-two">Ca²⁺</span>
           <span className="hud-data">98.7%</span>
         </div>
-        <div className="speech"><strong>診療ガイド</strong><span>補正Ca、症状、Red Flagの順に確認しましょう。</span></div>
-        <CalciumNavigatorCharacter />
+        <CharacterGuide message="まず補正Ca。推理はそのあとです。" />
       </div>
     </section>
   );

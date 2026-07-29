@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { sharedClinicalPearls } from "@/data/differentialDiagnoses";
 import { assessDifferential } from "@/lib/differentialLogic";
+import { selectCharacterMessage } from "@/lib/characterMessageLogic";
+import { CharacterGuide } from "@/components/CharacterGuide";
 import type {
   DifferentialAssessment,
   DifferentialInput,
@@ -119,6 +121,7 @@ export function DifferentialNavigator() {
   const [input, setInput] = useState<DifferentialInput>(emptyDifferentialInput);
   const [copied, setCopied] = useState(false);
   const assessment = useMemo(() => assessDifferential(input), [input]);
+  const characterMessage = useMemo(() => selectCharacterMessage(input, assessment), [input, assessment]);
   useEffect(() => {
     window.localStorage.setItem("calcium-differential-input", JSON.stringify(input));
   }, [input]);
@@ -143,6 +146,7 @@ export function DifferentialNavigator() {
       <div className="diagnostic-progress" aria-label={`鑑別診断ステップ ${step}/4`}>
         {[["1", "Ca確認"], ["2", "PTH分岐"], ["3", "追加検査"], ["4", "鑑別結果"]].map(([number, label]) => <button key={number} type="button" className={step >= Number(number) ? "active" : ""} onClick={() => Number(number) <= step && setStep(Number(number))}><span>{number}</span>{label}</button>)}
       </div>
+      <CharacterGuide placement="diagnostic" message={characterMessage} />
 
       {step === 1 && <div className="diagnostic-panel">
         <StepHeader number="1" title="Ca異常の確認" description="総Ca・Albを必須とし、不明な項目は空欄のまま進められます。" />
