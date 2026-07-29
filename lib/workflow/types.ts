@@ -1,7 +1,9 @@
 import type { DifferentialInput } from "../differentialTypes.ts";
 
-export type WorkflowStatus = "complete" | "pending" | "attention";
-export type Disposition = "outpatient" | "observation" | "admission" | "icu";
+export type WorkflowStatus = "unconfirmed" | "inProgress" | "attention" | "provisionalComplete" | "notApplicable";
+export type CandidateTier = "primary" | "secondary" | "needsData";
+export type ConsultationTiming = "emergency" | "early" | "afterCause" | "optional" | "insufficient";
+export type CareSettingLevel = "emergency" | "inpatient" | "closeOutpatient" | "outpatient" | "insufficient";
 
 export interface WorkflowInput {
   differential: DifferentialInput;
@@ -28,15 +30,19 @@ export interface WorkflowStep {
 }
 
 export interface WorkflowDiagnosis {
+  id: string;
   name: string;
-  rank: 1 | 2 | 3;
+  tier: CandidateTier;
   supports: string[];
   contradictions: string[];
+  missing: string[];
+  nextChecks: string[];
+  urgency: "emergency" | "early" | "routine";
 }
 
 export interface WorkflowReferral {
   specialty: string;
-  level: 1 | 2 | 3 | 4 | 5;
+  timing: ConsultationTiming;
   reason: string;
 }
 
@@ -44,6 +50,8 @@ export interface MonitoringItem {
   intervention: string;
   timing: string;
   tests: string[];
+  cautions: string[];
+  adjustBy: string[];
 }
 
 export interface WorkflowResult {
@@ -52,7 +60,9 @@ export interface WorkflowResult {
   diagnoses: WorkflowDiagnosis[];
   monitoring: MonitoringItem[];
   referrals: WorkflowReferral[];
-  disposition: Disposition;
-  dispositionReason: string;
+  careSetting: CareSettingLevel;
+  careSettingReason: string;
+  missingInformation: string[];
   redFlag: boolean;
+  redFlagReasons: string[];
 }
