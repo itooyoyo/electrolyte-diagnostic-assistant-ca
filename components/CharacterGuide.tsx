@@ -10,17 +10,26 @@ export function CharacterGuide({ message, placement = "hero" }: { message: strin
   const [messageVisible, setMessageVisible] = useState(true);
 
   useEffect(() => {
+    const reset = () => {
+      setVisible(true);
+      setMessageVisible(true);
+    };
+    window.addEventListener("calcium:new-case", reset);
     const saved = window.localStorage.getItem(storageKey);
-    if (!saved) return;
+    if (!saved) return () => window.removeEventListener("calcium:new-case", reset);
     try {
       const preferences = JSON.parse(saved) as { visible?: boolean; messageVisible?: boolean };
       const timer = window.setTimeout(() => {
         setVisible(preferences.visible ?? true);
         setMessageVisible(preferences.messageVisible ?? true);
       }, 0);
-      return () => window.clearTimeout(timer);
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("calcium:new-case", reset);
+      };
     } catch {
       window.localStorage.removeItem(storageKey);
+      return () => window.removeEventListener("calcium:new-case", reset);
     }
   }, []);
 
@@ -50,4 +59,3 @@ export function CharacterGuide({ message, placement = "hero" }: { message: strin
     </aside>
   );
 }
-

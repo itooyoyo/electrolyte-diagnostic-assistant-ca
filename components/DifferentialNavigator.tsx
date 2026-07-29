@@ -5,6 +5,7 @@ import { sharedClinicalPearls } from "@/data/differentialDiagnoses";
 import { assessDifferential } from "@/lib/differentialLogic";
 import { selectCharacterMessage } from "@/lib/characterMessageLogic";
 import { CharacterGuide } from "@/components/CharacterGuide";
+import { OrderGuidance } from "@/components/orders/OrderGuidance";
 import type {
   DifferentialAssessment,
   DifferentialInput,
@@ -194,6 +195,7 @@ export function DifferentialNavigator() {
       {step === 4 && <div className="diagnostic-panel result-stage">
         <StepHeader number="4" title="鑑別結果" description="単一疾患に決め打ちせず、現在の情報に整合する病態群を表示します。" />
         <ResultBlock assessment={assessment} onCopy={copyResult} />
+        <OrderGuidance input={input} assessment={assessment} onNewCase={() => { window.localStorage.removeItem("calcium-differential-input"); setInput(emptyDifferentialInput); setStep(1); }} />
         {copied && <p className="copy-status">結果をクリップボードへコピーしました。</p>}
         <details className="clinical-pearl-details"><summary>Clinical Pearls</summary>{sharedClinicalPearls.map((pearl) => <p key={pearl}>• {pearl}</p>)}{assessment.priority.flatMap((item) => item.pearl ? [item.pearl] : []).map((pearl) => <p key={pearl}>• {pearl}</p>)}</details>
         <div className="diagnostic-actions"><button type="button" onClick={() => setStep(3)}>← 入力へ戻る</button><button type="button" onClick={() => { setInput(emptyDifferentialInput); setStep(1); }}>すべてリセット</button></div>
