@@ -1,7 +1,7 @@
 import type { CalciumStatus } from "./types.ts";
 
 export function calculateCorrectedCalcium(totalCalcium: number, albumin: number): number {
-  return albumin < 4 ? totalCalcium + 4 - albumin : totalCalcium;
+  return totalCalcium + 0.8 * (4 - albumin);
 }
 
 export function classifyCalcium(correctedCalcium: number): CalciumStatus {

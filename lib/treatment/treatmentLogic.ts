@@ -14,6 +14,8 @@ export function assessTreatment(input: TreatmentInput): TreatmentAssessment {
   const symptoms = new Set(input.symptoms);
   const contexts = new Set(input.contexts);
   const redFlags = input.symptoms.filter((id) => emergencySymptoms.has(id)).map((id) => symptomLabels[id]);
+  if (hasCa && input.mode === "hyper" && ca >= 16) redFlags.push("補正Ca 16 mg/dL以上");
+  if (hasCa && input.mode === "hypo" && ca < 7) redFlags.push("補正Ca 7 mg/dL未満");
   if (input.mode === "hyper" && (symptoms.has("oliguria") || symptoms.has("anuria"))) redFlags.push(symptoms.has("anuria") ? "無尿" : "乏尿");
   if (contexts.has("renalFailure") && input.mode === "hyper") redFlags.push("腎不全");
 
@@ -47,13 +49,16 @@ export function assessTreatment(input: TreatmentInput): TreatmentAssessment {
       if (contexts.has("dehydration")) medicationIds.push("saline", "furosemide");
     } else {
       severity = hasCa && ca >= 16 || contexts.has("renalFailure") ? "critical" : "severe";
-      severityLabel = severity === "critical" ? "最重症／緊急相談域" : "重症高Ca";
+      severityLabel = severity === "critical" ? "高Caクリーゼ／緊急対応" : "重症高Ca";
       recommendations.push("緊急評価、脱水補正、速効性治療と骨吸収抑制治療を病態に応じて検討");
       medicationIds.push("saline", "calcitonin");
       if (contexts.has("malignancy")) medicationIds.push("zoledronic", "pamidronate", "denosumab");
     }
     if (contexts.has("dehydration") && !medicationIds.includes("saline")) medicationIds.push("saline");
-    if (contexts.has("vitaminD125High") || contexts.has("lymphoma")) medicationIds.push("glucocorticoid");
+    if (contexts.has("vitaminD125High") || contexts.has("lymphoma") || contexts.has("vitaminDExcess")) medicationIds.push("glucocorticoid");
+    if (contexts.has("vitaminDExcess")) recommendations.push("原因となるVitD・Ca製剤の中止と摂取量確認を検討");
+    if (contexts.has("pthDependent")) recommendations.push("原発性副甲状腺機能亢進症などの原因評価と手術適応評価へ誘導");
+    if (contexts.has("ckdMbd")) recommendations.push("CKD-MBD専用セクションでCa・P・PTH・経時変化・透析歴・石灰化・既存治療を総合評価");
     if (hasCa && ca >= 16 || contexts.has("renalFailure") && (symptoms.has("oliguria") || symptoms.has("anuria"))) {
       consultation.push("腎臓内科へ緊急相談し、透析適応・条件を個別検討");
     }
@@ -69,13 +74,15 @@ export function assessTreatment(input: TreatmentInput): TreatmentAssessment {
       recommendations.push("経口Ca、活性型VitD、Mg補正、原因治療、尿Ca監視を検討");
       medicationIds.push("oral-calcium", "active-vitamin-d");
     } else {
-      severity = "severe"; severityLabel = "高度または症候性低Ca";
+      severity = "severe"; severityLabel = redFlags.length ? "症候性高度低Ca／緊急対応" : "高度低Ca";
       recommendations.push("心電図監視下で静注Ca適応を評価し、Ca・Mg・Pを反復確認");
       medicationIds.push("iv-calcium", "oral-calcium", "active-vitamin-d");
     }
     if (contexts.has("lowMagnesium")) recommendations.unshift("低Mg補正を優先評価。Ca投与のみでは改善しないことがあります");
     if (contexts.has("postNeckSurgery")) recommendations.push("術後副甲状腺機能低下症とHungry bone syndromeを評価");
     if (contexts.has("denosumab")) recommendations.push("デノスマブ関連の遷延性低Caを警戒");
+    if (contexts.has("ppi")) recommendations.push("PPI併用による炭酸Ca吸収低下を考慮し、服薬・食事・VitD・Mgと製剤変更を再評価");
+    if (contexts.has("hypoparathyroidism")) recommendations.push("血清Ca正常化だけを目標にせず、腎保護と高Ca尿・尿路結石・腎石灰化回避を重視");
     if (contexts.has("hypercalciuria")) medicationIds.push("thiazide");
     monitoring.push("尿Caまたは尿Ca/Cr", "Ca×P積・腎結石・腎石灰化");
   }

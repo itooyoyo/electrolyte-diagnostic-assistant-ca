@@ -14,6 +14,7 @@ export function selectCharacterMessage(input: DifferentialInput, assessment: Dif
     (Number(input.egfr) < 60 || Number(input.creatinine) > 1.2)
   ) return characterMessages.myelomaPattern;
   if (assessment.status === "low" && input.magnesiumPattern === "low") return characterMessages.magnesiumLow;
+  if (assessment.status === "low" && input.findings.includes("ppi") && input.findings.includes("calcium")) return characterMessages.ppiCalcium;
   const oneVitaminDMeasured = (input.vitaminD25 !== "unmeasured") !== (input.vitaminD125 !== "unmeasured");
   if (oneVitaminDMeasured) return characterMessages.vitaminDPair;
   if (input.pth === "unmeasured" && assessment.ready) return characterMessages.pthMissing;

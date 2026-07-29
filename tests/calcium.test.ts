@@ -20,10 +20,10 @@ function form(overrides: Partial<FormState> = {}): FormState {
 }
 
 test("Alb低値では補正Caを算出する", () => {
-  assert.equal(calculateCorrectedCalcium(8, 2), 10);
+  assert.equal(calculateCorrectedCalcium(8, 2), 9.6);
 });
 
-test("Alb 4.0以上では実測Caを用いる", () => {
+test("Alb 4.0では実測Caと一致する", () => {
   assert.equal(calculateCorrectedCalcium(7, 4), 7);
 });
 
@@ -148,7 +148,7 @@ test("大量輸血では急性疾患関連とイオン化Ca推奨を表示する
 });
 
 test("デノスマブ関連低Caを鑑別に挙げる", () => {
-  assert.match(names(differential({ totalCalcium: "7.5", pth: "high", findings: ["denosumab"] })), /薬剤性低Ca/);
+  assert.match(names(differential({ totalCalcium: "7.5", pth: "high", findings: ["denosumab"] })), /デノスマブ関連低Ca|薬剤性低Ca/);
 });
 
 test("呼吸性アルカローシスではイオン化Caを推奨する", () => {

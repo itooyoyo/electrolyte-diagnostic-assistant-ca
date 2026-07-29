@@ -70,6 +70,7 @@ const findingGroups = [
     items: [
       ["lithium", "リチウム"], ["thiazide", "サイアザイド"], ["vitaminD", "VitD／サプリメント"],
       ["calcium", "Ca製剤／炭酸Ca"], ["denosumab", "デノスマブ"],
+      ["ppi", "PPI長期使用"],
       ["bisphosphonate", "ビスホスホネート"], ["calcimimetic", "カルシミメティクス"],
       ["sle", "SLE"], ["rash", "皮疹・関節症状"], ["cytopenia", "血球減少"],
     ],

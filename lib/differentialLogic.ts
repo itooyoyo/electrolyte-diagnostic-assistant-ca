@@ -85,6 +85,7 @@ function lowCalcium(input: DifferentialInput, priority: DifferentialItem[], must
   if (input.pth === "low" || input.pth === "inappropriatelyNormal") {
     priority.push(diagnoses.hypoparathyroidism);
     interpretations.push("低Caでは本来PTHが上昇するため、正常域でも上昇していなければ不適切正常です。");
+    if (input.magnesiumPattern === "low") interpretations.push("低MgによりPTH分泌および作用が障害され得るため、原発性副甲状腺機能低下症と断定しません。");
     if (has(input, "neckSurgery") || has(input, "parathyroidSurgery")) priority.unshift({
       ...diagnoses.hypoparathyroidism,
       name: "術後副甲状腺機能低下症",
@@ -96,13 +97,18 @@ function lowCalcium(input: DifferentialInput, priority: DifferentialItem[], must
     if (input.phosphorusPattern === "high" && !has(input, "ckd") && (number(input.egfr) ?? 200) >= 45) priority.push(diagnoses.pseudohypoparathyroidism);
     if (!priority.length) priority.push(diagnoses.vitaminDDeficiency, diagnoses.ckdMbd, diagnoses.pseudohypoparathyroidism);
   }
-  if (has(input, "parathyroidSurgery") && (input.alpPattern === "high" || has(input, "persistentHypocalcemia"))) priority.push(diagnoses.hungryBone);
+  if (has(input, "parathyroidSurgery") && (input.alpPattern === "high" || has(input, "persistentHypocalcemia"))) priority.unshift(diagnoses.hungryBone);
   const acute = ["pancreatitis", "sepsis", "criticalIllness", "rhabdomyolysis", "tumorLysis", "massiveTransfusion", "respiratoryAlkalosis"].some((id) => has(input, id));
   if (acute) {
     priority.push(diagnoses.acuteIllness);
     mustNotMiss.push(diagnoses.acuteIllness);
   }
-  if (["denosumab", "bisphosphonate", "calcimimetic"].some((id) => has(input, id))) priority.push(diagnoses.drugHypocalcemia);
+  if (has(input, "denosumab")) priority.unshift({
+    ...diagnoses.drugHypocalcemia,
+    name: "デノスマブ関連低Ca血症",
+    rationale: "デノスマブ投与後の低Caで、CKD、VitD欠乏、低Mg・低Pがあると遷延・重症化に注意します。",
+  });
+  if (["bisphosphonate", "calcimimetic"].some((id) => has(input, id))) priority.push(diagnoses.drugHypocalcemia);
   if (!priority.length) priority.push(diagnoses.hypomagnesemia, diagnoses.hypoparathyroidism, diagnoses.vitaminDDeficiency);
 }
 
@@ -133,6 +139,7 @@ export function assessDifferential(input: DifferentialInput): DifferentialAssess
   Object.entries(emergencyIds).forEach(([id, label]) => has(input, id) && redFlags.push(label));
   if (correctedCalcium < 7) redFlags.push("補正Ca 7 mg/dL未満");
   if (correctedCalcium >= 14) redFlags.push("補正Ca 14 mg/dL以上");
+  if (correctedCalcium >= 16) redFlags.push("高Caクリーゼ域");
   if (Number(input.albumin) < 3.5) ionized.push("Alb異常");
   if (input.totalProteinPattern === "high") ionized.push("総蛋白高値／骨髄腫疑い");
   if (["criticalIllness", "acidBaseDisorder", "respiratoryAlkalosis", "discordantClinicalPicture", "massiveTransfusion"].some((id) => has(input, id))) ionized.push("重症・酸塩基異常・臨床像との不一致");

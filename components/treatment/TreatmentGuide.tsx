@@ -26,7 +26,9 @@ const contextOptions = [
   ["malignancy", "悪性腫瘍／骨病変"], ["vitaminD125High", "1,25(OH)₂D高値"],
   ["lymphoma", "リンパ腫／肉芽腫性疾患"], ["lowMagnesium", "低Mg"],
   ["postNeckSurgery", "甲状腺・副甲状腺術後"], ["denosumab", "デノスマブ後"],
-  ["hypercalciuria", "高Ca尿症"], ["digitalis", "ジギタリス使用中"],
+  ["hypercalciuria", "高Ca尿症"], ["digitalis", "ジギタリス使用中"], ["ppi", "PPI長期使用"],
+  ["hypoparathyroidism", "副甲状腺機能低下症治療中"], ["pthDependent", "PTH依存性高Ca"],
+  ["vitaminDExcess", "VitD過剰"], ["ckdMbd", "CKD-MBD"],
 ] as const;
 
 function ToggleGrid({ options, selected, onToggle }: {
@@ -63,6 +65,7 @@ export function TreatmentGuide() {
       const contextMap: Record<string, string> = {
         ckd: "renalFailure", knownMalignancy: "malignancy", neckSurgery: "postNeckSurgery",
         parathyroidSurgery: "postNeckSurgery", denosumab: "denosumab",
+        ppi: "ppi",
       };
       const contextIds = findings.map((id) => contextMap[id]).filter(Boolean);
       const timer = window.setTimeout(() => {
@@ -128,8 +131,8 @@ export function TreatmentGuide() {
       </div>
 
       <div className={`treatment-result ${assessment.severity}`}>
-        <div className="severity-card"><span>重症度・緊急性</span><h3>{assessment.severityLabel}</h3><p>数値のみで治療強度を決定せず、症状・変化速度・腎機能・心機能を優先します。</p></div>
         {assessment.redFlags.length > 0 && <div className="treatment-red-flag"><strong>RED FLAG</strong><p>{assessment.redFlags.join("／")}</p><span>心電図監視と緊急評価を優先してください。</span></div>}
+        <div className="severity-card"><span>重症度・緊急性</span><h3>{assessment.severityLabel}</h3><p>数値のみで治療強度を決定せず、症状・変化速度・腎機能・心機能を優先します。</p></div>
         {input.mode === "hyper" && assessment.medicationIds.includes("furosemide") && <div className="diuretic-warning"><strong>脱水補正前に利尿薬を使用しないでください。</strong><p>フロセミドはCa値だけで選ばず、補液後の体液過剰・肺うっ血などで条件付き検討とします。</p></div>}
         <section className="treatment-recommendations"><h3>整理された治療候補</h3>{assessment.recommendations.map((item) => <p key={item}>→ {item}</p>)}</section>
         {assessment.consultation.length > 0 && <section className="consultation-card"><h3>専門科相談</h3>{assessment.consultation.map((item) => <p key={item}>{item}</p>)}</section>}
