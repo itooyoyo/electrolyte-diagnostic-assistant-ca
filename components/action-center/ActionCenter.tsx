@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   actionUrgencyLabel, buildActionCenter, createEmptyActionCenterInput,
-  formatActions, formatClinicalNote, formatDifferential,
+  formatCauseTreatment, formatDifferential, formatInitialResponse,
 } from "@/lib/action-center/actionCenterLogic";
 import type { ActionCenterInput, DiagnosticCard } from "@/lib/action-center/types";
 import type { DifferentialInput, LabPattern, PthInterpretation } from "@/lib/differentialTypes";
@@ -39,7 +39,7 @@ export function ActionCenter() {
   const result = useMemo(() => buildActionCenter(input), [input]);
   const update = <K extends keyof DifferentialInput>(key: K, value: DifferentialInput[K]) =>
     setInput((current) => ({ ...current, differential: { ...current.differential, [key]: value } }));
-  const updateExtra = (key: "hemoglobin" | "agRatio" | "cccr", value: string) => setInput((current) => ({ ...current, [key]: value }));
+  const updateExtra = (key: "hemoglobin" | "agRatio" | "cccr" | "pthValue", value: string) => setInput((current) => ({ ...current, [key]: value }));
   const toggle = (key: "symptoms" | "contexts", id: string) => setInput((current) => ({
     ...current, [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id],
   }));
@@ -48,8 +48,8 @@ export function ActionCenter() {
   const toggleComplete = (id: string) => setInput((current) => ({
     ...current, completed: current.completed.includes(id) ? current.completed.filter((item) => item !== id) : [...current.completed, id],
   }));
-  const copyText = async (kind: "differential" | "actions" | "note") => {
-    const text = kind === "differential" ? formatDifferential(result) : kind === "actions" ? formatActions(result, "all", input.completed) : formatClinicalNote(result);
+  const copyText = async (kind: "differential" | "initial" | "cause") => {
+    const text = kind === "differential" ? formatDifferential(result) : kind === "initial" ? formatInitialResponse(result) : formatCauseTreatment(result);
     await navigator.clipboard.writeText(text);
     setCopied(kind);
     window.setTimeout(() => setCopied(""), 1600);
@@ -65,12 +65,12 @@ export function ActionCenter() {
 
   return <div className="unified-clinical-flow">
     <nav className="clinical-section-nav" aria-label="診療支援セクション">
-      <a href="#case-input">1 症例入力</a><a href="#differential-diagnosis">2 鑑別診断</a>
-      <a href="#urgent-treatment">3 緊急対応・治療</a><a href="#treatment-guide">4 詳細ガイド</a>
+      <a href="#case-input">① Ca異常の確認</a><a href="#differential-diagnosis">② 鑑別診断</a>
+      <a href="#initial-response">③ 初期対応</a><a href="#cause-treatment">④ 原因別治療</a>
     </nav>
 
     <section id="case-input" className="case-input-section" aria-labelledby="case-input-title">
-      <header><p className="eyebrow">CASE INPUT</p><h2 id="case-input-title">症例入力</h2><p>まず総Ca、Albまたはイオン化Ca、症状を入力してください。不明な情報は未入力のまま進められます。</p></header>
+      <header><p className="eyebrow">CALCIUM ASSESSMENT</p><h2 id="case-input-title">Ca異常の確認</h2><p>ここで症例情報を一度だけ入力します。まず総Ca、Albまたはイオン化Ca、症状を確認してください。</p></header>
       <div className="case-input-card">
         <h3>基本入力</h3>
         <div className="case-basic-grid">
@@ -90,10 +90,11 @@ export function ActionCenter() {
                 ? <input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)} />
                 : <select name={`action-${key}`} aria-label={label} value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)}>{key === "urineCalciumPattern" && <option value="intermediate">中間域</option>}{patterns.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>}</label>;
             })}
-            {[["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr", e.target.value)} /></label>)}
+            {([["urineCalcium", "尿Ca", "mg/dL"], ["urineCreatinine", "尿Cr", "mg/dL"]] as [keyof DifferentialInput,string,string][]).map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key,e.target.value as never)} /></label>)}
+            {[["pthValue", "PTH実測値", "pg/mL"], ["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr" | "pthValue"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr" | "pthValue", e.target.value)} /></label>)}
           </div>
           <fieldset className="case-symptoms"><legend>病歴・薬剤・関連所見</legend>
-            {[["dehydration","脱水","context"],["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["bonePain","骨痛","finding"],["anemia","貧血","finding"],["weightLoss","体重減少","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
+            {[["dehydration","脱水","context"],["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["bonePain","骨痛","finding"],["anemia","貧血","finding"],["weightLoss","体重減少","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["pathologicFracture","病的骨折","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
               const selected = type === "context" ? input.contexts.includes(id) : input.differential.findings.includes(id);
               return <button type="button" key={id} className={selected ? "selected" : ""} onClick={() => type === "context" ? toggle("contexts", id) : toggleFinding(id)} aria-pressed={selected}>{label}</button>;
             })}
@@ -106,24 +107,30 @@ export function ActionCenter() {
       <header><p className="eyebrow">DIFFERENTIAL DIAGNOSIS</p><h2 id="differential-title">鑑別診断</h2><p>入力された情報から、優先して考える病態、次に除外すべき病態、追加情報が必要な病態を整理します。確定診断ではありません。</p></header>
       {visibleDiagnoses.length ? <div className="diagnostic-card-list">{visibleDiagnoses.map((card) => <DiagnosticResultCard key={card.id} card={card} />)}</div> : <p className="diagnostic-empty">総CaとAlbを入力すると、理由・支持所見・矛盾所見・不足情報を含む鑑別を表示します。</p>}
       {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
-      <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button><button type="button" onClick={() => copyText("note")}>診療録用要約をコピー</button>{(copied === "differential" || copied === "note") && <span role="status">コピーしました</span>}</div>
+      <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button>{copied === "differential" && <span role="status">コピーしました</span>}</div>
     </section>
 
-    <section id="urgent-treatment" className={`action-center ${result.redFlag ? "has-red-flag" : ""}`} aria-labelledby="urgent-treatment-title">
-      <header className="action-center-head"><div><p className="eyebrow">URGENT CARE & TREATMENT</p><h2 id="urgent-treatment-title">緊急対応・治療提案</h2><p>鑑別とは分けて、今この時点で確認・検討する行動を安全性の高い順に整理します。</p></div><span className={`action-overall ${urgencyClass[result.urgency]}`}>緊急度：{actionUrgencyLabel(result.urgency)}</span></header>
+    <section id="initial-response" className={`action-center ${result.redFlag ? "has-red-flag" : ""}`} aria-labelledby="initial-response-title">
+      <header className="action-center-head"><div><p className="eyebrow">INITIAL RESPONSE</p><h2 id="initial-response-title">現在の重症度から考える初期対応</h2><p>原因ではなく、Ca値・症状・Red Flag・心電図・腎機能から、今行うべき対応だけを整理します。</p></div><span className={`action-overall ${urgencyClass[result.urgency]}`}>緊急度：{actionUrgencyLabel(result.urgency)}</span></header>
       {result.redFlag && <div className="action-emergency" role="alert"><strong>緊急対応を優先</strong><p>{result.redFlagReasons.join("・")}。入力より患者評価を優先し、原因確定やPTH結果を待たず初期対応を検討してください。</p></div>}
-      {result.summary.length ? <section className="compact-action-summary"><h3>{result.redFlag ? "今すぐ確認・検討" : "次に確認"}</h3><ol>{result.summary.slice(0, 5).map((item) => <li key={item.id}><b>{actionUrgencyLabel(item.urgency)}</b>{item.label}</li>)}</ol></section> : <p className="action-empty">症例入力後に、必要な確認・検査・治療候補を表示します。</p>}
+      {result.summary.length ? <section className="compact-action-summary"><h3>{result.redFlag ? "今すぐ確認・検討" : "初期対応"}</h3><ol>{result.summary.slice(0, 5).map((item) => <li key={item.id}><b>{actionUrgencyLabel(item.urgency)}</b>{item.label}</li>)}</ol></section> : <p className="action-empty">症例入力後に、重症度に応じた初期対応を表示します。</p>}
+      {!result.redFlag && result.diagnoses.length > 0 && result.actions.every((item) => item.category !== "emergencyTreatment") && <p className="stable-message">現時点で緊急治療を要する所見はありません。</p>}
       <button type="button" className="action-accordion" onClick={() => setActionsOpen(!actionsOpen)} aria-expanded={actionsOpen}>対応の詳細 {actionsOpen ? "を閉じる" : "を開く"}</button>
       {actionsOpen && <div className="action-center-body">
         {result.missing.length > 0 && <section className="action-missing"><strong>情報不足</strong><p>{result.missing.join("・")}</p></section>}
-        <section className="action-list"><h3>確認・検討するAction</h3>{result.actions.map((item) => <label key={item.id} className={`action-item ${urgencyClass[item.urgency]}`}><input type="checkbox" checked={input.completed.includes(item.id)} onChange={() => toggleComplete(item.id)} /><span><b>{actionUrgencyLabel(item.urgency)}</b><strong>{item.label}</strong>{item.detail && <small>{item.detail}</small>}</span></label>)}</section>
+        <section className="action-list"><h3>初期対応</h3>{result.actions.filter((item) => ["safety","redFlag","assessment","emergencyTreatment","requiredTest","monitoring"].includes(item.category)).map((item) => <label key={item.id} className={`action-item ${urgencyClass[item.urgency]}`}><input type="checkbox" checked={input.completed.includes(item.id)} onChange={() => toggleComplete(item.id)} /><span><b>{actionUrgencyLabel(item.urgency)}</b><strong>{item.label}</strong>{item.detail && <small>{item.detail}</small>}</span></label>)}</section>
         <div className="action-detail-grid"><section><h3>治療開始前確認</h3>{result.pretreatment.length ? result.pretreatment.map((item) => <p key={item}>□ {item}</p>) : <p>現在は該当なし</p>}</section><section><h3>治療開始後モニタリング</h3>{result.monitoring.length ? result.monitoring.map((item) => <p key={item}>□ {item}</p>) : <p>現在は該当なし</p>}</section></div>
-        {result.actions.some((item) => item.category === "consultation") && <section className="action-consultation"><h3>専門科相談の目安</h3>{result.actions.filter((item) => item.category === "consultation").map((item) => <p key={item.id}>→ {item.label}</p>)}</section>}
         {result.cautions.length > 0 && <section className="action-cautions"><h3>重要な注意</h3>{result.cautions.map((item) => <p key={item}>！{item}</p>)}</section>}
       </div>}
       <p className={`action-character-message ${result.redFlag ? "serious" : ""}`}>{result.characterMessage}</p>
       <p className="action-check-note">チェックは確認用であり、診療記録を代替しません。治療は施設プロトコル、最新添付文書、採用製剤、腎機能等を確認して検討してください。</p>
-      <div className="section-copy-actions"><button type="button" onClick={() => copyText("actions")}>緊急対応・治療提案をコピー</button><button type="button" onClick={print}>印刷</button><button type="button" onClick={reset}>新しい症例を開始</button>{copied === "actions" && <span role="status">コピーしました</span>}</div>
+      <div className="section-copy-actions"><button type="button" onClick={() => copyText("initial")}>初期対応をコピー</button><button type="button" onClick={print}>印刷</button><button type="button" onClick={reset}>新しい症例を開始</button>{copied === "initial" && <span role="status">コピーしました</span>}</div>
+    </section>
+
+    <section id="cause-treatment" className="cause-treatment-section" aria-labelledby="cause-treatment-title">
+      <header><p className="eyebrow">CAUSE-SPECIFIC PLAN</p><h2 id="cause-treatment-title">原因別治療方針</h2><p>優先鑑別から、今後の治療、追加検査、専門科紹介、フォローを整理します。処方は自動決定しません。</p></header>
+      {result.causePlans.length ? <div className="cause-plan-list">{result.causePlans.map((plan) => <article key={plan.diagnosisId} className="cause-plan-card"><h3>{plan.diagnosisName}</h3><div><section><strong>治療方針</strong>{plan.treatment.map((item) => <p key={item}>→ {item}</p>)}</section><section><strong>追加検査</strong>{plan.additionalTests.map((item) => <p key={item}>□ {item}</p>)}</section><section><strong>専門科紹介</strong>{plan.consultation.map((item) => <p key={item}>→ {item}</p>)}</section><section><strong>フォロー</strong>{plan.followup.map((item) => <p key={item}>→ {item}</p>)}</section></div><p className="diagnostic-caution">注意：{plan.caution}</p></article>)}</div> : <p className="diagnostic-empty">鑑別診断が表示されると、病態別の治療方針と追加検査を表示します。</p>}
+      <div className="section-copy-actions"><button type="button" onClick={() => copyText("cause")}>原因別治療をコピー</button>{copied === "cause" && <span role="status">コピーしました</span>}</div>
     </section>
   </div>;
 }

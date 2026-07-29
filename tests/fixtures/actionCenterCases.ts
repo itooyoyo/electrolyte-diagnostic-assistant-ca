@@ -13,6 +13,7 @@ const make = (overrides: CaseOverrides): ActionCenterInput => ({
   hemoglobin: overrides.hemoglobin ?? "",
   agRatio: overrides.agRatio ?? "",
   cccr: overrides.cccr ?? "",
+  pthValue: overrides.pthValue ?? "",
 });
 
 export const actionCenterCases = {

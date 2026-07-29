@@ -13,6 +13,7 @@ export interface ActionCenterInput {
   hemoglobin: string;
   agRatio: string;
   cccr: string;
+  pthValue: string;
 }
 
 export type DiagnosticTier = "primary" | "exclude" | "needsData";
@@ -36,6 +37,15 @@ export interface DiagnosticCard {
   nextChecks: string[];
   caution?: string;
 }
+export interface CauseTreatmentPlan {
+  diagnosisId: string;
+  diagnosisName: string;
+  treatment: string[];
+  additionalTests: string[];
+  consultation: string[];
+  followup: string[];
+  caution: string;
+}
 
 export interface ClinicalAction {
   id: string;
@@ -57,4 +67,5 @@ export interface ActionCenterResult {
   cautions: string[];
   characterMessage: string;
   diagnoses: DiagnosticCard[];
+  causePlans: CauseTreatmentPlan[];
 }

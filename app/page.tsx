@@ -2,7 +2,6 @@ import { AppHeader } from "@/components/AppHeader";
 import { HeroSection } from "@/components/HeroSection";
 import { ClinicalPearls } from "@/components/ClinicalPearls";
 import { Disclaimer } from "@/components/Disclaimer";
-import { TreatmentGuide } from "@/components/treatment/TreatmentGuide";
 import { ActionCenter } from "@/components/action-center/ActionCenter";
 
 export default function Home() {
@@ -20,7 +19,6 @@ export default function Home() {
         </section>
 
         <ActionCenter />
-        <TreatmentGuide />
         <ClinicalPearls />
         <Disclaimer />
       </main>

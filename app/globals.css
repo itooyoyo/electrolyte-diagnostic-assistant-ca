@@ -771,7 +771,7 @@ footer p { margin: 0; }
 .section-copy-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:1rem; }
 .section-copy-actions button { min-height:40px; border:1px solid #377e8e; border-radius:999px; padding:.55rem .8rem; color:#175466; background:white; font-weight:800; cursor:pointer; }
 .section-copy-actions span { color:#08724e; font-weight:900; }
-#urgent-treatment.action-center { scroll-margin-top:150px; margin-top:0; padding:0; }
+#initial-response.action-center { scroll-margin-top:150px; margin-top:0; padding:0; }
 .compact-action-summary { border:1px solid #a9cbd2; border-radius:15px; padding:1rem 1.15rem; background:#eff8fa; }
 .compact-action-summary h3 { margin:0 0 .55rem; }
 .compact-action-summary ol { display:grid; gap:.35rem; margin:0; padding:0; list-style:none; }
@@ -779,11 +779,37 @@ footer p { margin: 0; }
 .compact-action-summary li b { min-width:2.5rem; border-radius:999px; padding:.15rem .4rem; color:white; background:#486d75; text-align:center; font-size:.72rem; }
 .action-consultation { margin-top:.8rem; border:1px solid #bfd9de; border-radius:14px; padding:1rem; background:#f2fafb; }
 .treatment-expand-toggle { margin-top:0; }
+.stable-message { border-left:4px solid #38a37b; padding:.7rem .9rem; color:#bff2df; background:#123d35; }
+.cause-treatment-section { scroll-margin-top:150px; margin:3.5rem 0; }
+.cause-treatment-section > header { margin-bottom:1rem; }
+.cause-treatment-section h2 { margin:.2rem 0; color:#eefbfe; font-size:clamp(1.7rem,4vw,2.5rem); }
+.cause-treatment-section > header p { color:#b9d6dc; }
+.cause-plan-list { display:grid; gap:1rem; }
+.cause-plan-card { border:1px solid #315c68; border-radius:17px; padding:1rem; color:#eaf9fc; background:linear-gradient(145deg,#0c303a,#102932); }
+.cause-plan-card h3 { margin:0 0 .8rem; color:white; }
+.cause-plan-card > div { display:grid; grid-template-columns:repeat(2,1fr); gap:.7rem; }
+.cause-plan-card section { border:1px solid rgba(132,195,208,.2); border-radius:10px; padding:.75rem; background:rgba(255,255,255,.035); }
+.cause-plan-card section p { margin:.35rem 0; color:#d4e9ed; }
+.cause-plan-card .diagnostic-caution { color:#ffe2af; background:#4b3516; }
+
+/* Keep all primary clinical cards within the dark emergency-series theme. */
+.differential-results { color:#eaf9fc; }
+.differential-results > header p { color:#b9d6dc; }
+.diagnostic-card { border-color:#315c68; background:#102c35; box-shadow:0 12px 35px rgba(2,23,30,.24); }
+.diagnostic-card > header { background:#0a2730; }
+.diagnostic-reason { border-color:#315c68; background:#153a45; }
+.diagnostic-card > details { border-color:#315c68; }
+.diagnostic-card summary { color:#8dd9e8; }
+.diagnostic-detail-grid section { color:#e3f3f6; background:#0b252d; }
+.diagnostic-contradictions { color:#ffd5ce; background:#4a2525 !important; }
+.diagnostic-empty, .action-empty { border-color:#527985; color:#c7e0e5; background:#102f38; }
+.diagnostic-caution { color:#ffe2af; background:#4b3516; }
 
 @media (max-width:800px) {
   .clinical-section-nav { top:64px; overflow-x:auto; grid-template-columns:repeat(4,minmax(125px,1fr)); }
   .case-basic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .diagnostic-detail-grid { grid-template-columns:1fr; }
+  .cause-plan-card > div { grid-template-columns:1fr; }
 }
 @media (max-width:480px) {
   .unified-clinical-flow { padding:0 .75rem; }

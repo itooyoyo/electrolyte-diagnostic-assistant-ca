@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildActionCenter, createEmptyActionCenterInput, formatActions, formatClinicalNote, formatDifferential, treatmentSafetyFor } from "../lib/action-center/actionCenterLogic.ts";
+import { buildActionCenter, createEmptyActionCenterInput, formatActions, formatCauseTreatment, formatClinicalNote, formatDifferential, formatInitialResponse, treatmentSafetyFor } from "../lib/action-center/actionCenterLogic.ts";
 import { actionCenterCases as cases } from "./fixtures/actionCenterCases.ts";
 
 const ids = (key: keyof typeof cases) => buildActionCenter(cases[key]).actions.map((item) => item.id);
@@ -173,11 +173,36 @@ test("鑑別コピーと診療録要約に理由を含み星表示を使わな�
   assert.doesNotMatch(formatDifferential(result), /★/);
 });
 
-test("診療画面からWorkflow Progressと大型Action Summaryを除外し詳細ガイドを初期閉鎖する", () => {
+test("診療画面からWorkflow・Action Center・重複Treatment Guideを除外する", () => {
   const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
   const actionUi = readFileSync(new URL("../components/action-center/ActionCenter.tsx", import.meta.url), "utf8");
-  const treatmentUi = readFileSync(new URL("../components/treatment/TreatmentGuide.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /ClinicalWorkflow|DifferentialNavigator/);
-  assert.doesNotMatch(actionUi, /Workflow Progress|Action Summary/);
-  assert.match(treatmentUi, /useState\(false\)/);
+  assert.doesNotMatch(page, /ClinicalWorkflow|DifferentialNavigator|TreatmentGuide/);
+  assert.doesNotMatch(actionUi, /Workflow Progress|Action Summary|Action Center/);
+  assert.match(actionUi, /現在の重症度から考える初期対応/);
+  assert.match(actionUi, /原因別治療方針/);
+});
+
+test("安定PHPTの初期対応には緊急薬を含めず原因別治療へFHH除外を表示する", () => {
+  const result = buildActionCenter(cases.phpt);
+  assert.doesNotMatch(formatInitialResponse(result), /カルシトニン|静注Ca|骨吸収抑制薬/);
+  assert.match(formatCauseTreatment(result), /FHH除外/);
+  assert.match(formatCauseTreatment(result), /手術適応/);
+});
+
+test("症候性高度低Caの初期対応を原因確定より優先する", () => {
+  const result = buildActionCenter(cases.symptomaticHypo);
+  const text = formatInitialResponse(result);
+  assert.match(text, /ABCDE評価/);
+  assert.match(text, /心電図モニター/);
+  assert.match(text, /静注Caの適応を検討/);
+  assert.doesNotMatch(text, /原発巣検索|家族歴|遺伝学的/);
+});
+
+test("代表病態ごとに原因別治療・追加検査・相談・フォローを返す", () => {
+  const expectations: [keyof typeof cases, string][] = [
+    ["phpt", "手術適応"], ["fhh", "遺伝学的検査"], ["pthrp", "原発巣検索"], ["myeloma", "血液内科"],
+    ["vitaminD", "VitD・Ca製剤"], ["calcitriol", "感染症評価後"], ["ckdMbd", "透析条件"],
+    ["lowMg", "Mg補正"], ["hungryBone", "頻回再検"], ["symptomaticHypo", "原因確定前に緊急補正"],
+  ];
+  for (const [name, expected] of expectations) assert.match(formatCauseTreatment(buildActionCenter(cases[name])), new RegExp(expected));
 });

@@ -1,6 +1,6 @@
 import { medications } from "../../data/treatment/treatmentData.ts";
 import { assessDifferential } from "../differentialLogic.ts";
-import type { ActionCenterInput, ActionCenterResult, ActionCategory, ActionUrgency, ClinicalAction, DiagnosticCard, DiagnosticMissing } from "./types.ts";
+import type { ActionCenterInput, ActionCenterResult, ActionCategory, ActionUrgency, CauseTreatmentPlan, ClinicalAction, DiagnosticCard, DiagnosticMissing } from "./types.ts";
 
 const categoryOrder: Record<ActionCategory, number> = {
   safety: 1, redFlag: 2, assessment: 3, emergencyTreatment: 4, pretreatment: 5,
@@ -25,7 +25,7 @@ export function createEmptyActionCenterInput(): ActionCenterInput {
       ldhPattern: "unmeasured", totalProteinPattern: "unmeasured", agRatioPattern: "unmeasured", urineCalciumPattern: "unmeasured",
       serumCalciumForCccr: "", serumCreatinineForCccr: "", urineCalcium: "", urineCreatinine: "", findings: [],
     },
-    symptoms: [], contexts: [], completed: [], hemoglobin: "", agRatio: "", cccr: "",
+    symptoms: [], contexts: [], completed: [], hemoglobin: "", agRatio: "", cccr: "", pthValue: "",
   };
 }
 
@@ -50,12 +50,13 @@ export function buildDiagnosticCards(input: ActionCenterInput): DiagnosticCard[]
   const pthNonSuppressed = d.pth === "high" || d.pth === "inappropriatelyNormal";
   const pthLow = d.pth === "low" || d.pth === "suppressed" || d.pth === "inappropriatelyNormal";
   const lowMg = d.magnesiumPattern === "low" || Number(d.magnesium) > 0 && Number(d.magnesium) < 1.2;
+  const lowPhosphorus = d.phosphorusPattern === "low" || Number(d.phosphorus) > 0 && Number(d.phosphorus) < 2.5;
   const ckd = findings.has("ckd") || Number(d.egfr) > 0 && Number(d.egfr) < 30;
 
   if (assessment.status === "high" && pthNonSuppressed && !ckd) add({
     id: "phpt", name: "原発性副甲状腺機能亢進症", tier: "primary", priority: "high",
-    reason: `高Ca血症${d.pth === "high" ? "でPTHが高値" : "に対してPTHが抑制されておらず"}${d.phosphorusPattern === "low" ? "、Pが低値" : ""}であるため、PTH依存性高Ca血症、特にPHPTを優先して考えます。`,
-    supports: [caText, d.pth === "high" ? "PTH高値" : "高Caに対してPTHが不適切正常", numericSupport("P", d.phosphorus, "mg/dL", d.phosphorusPattern === "low" ? "低値" : ""), d.phosphorusPattern === "low" && !d.phosphorus ? "P低値" : ""],
+    reason: `高Ca血症に対してPTHが${d.pth === "high" ? "高値" : "抑制されていません"}${lowPhosphorus ? "。さらにPが低値である" : ""}ため、PTH依存性高Ca血症、特にPHPTを優先して考えます。`,
+    supports: [caText, input.pthValue ? numericSupport("PTH", input.pthValue, "pg/mL", d.pth === "high" ? "高値" : "高Caに対して非抑制") : d.pth === "high" ? "PTH高値" : "高Caに対してPTHが不適切正常", numericSupport("P", d.phosphorus, "mg/dL", lowPhosphorus ? "低値" : ""), lowPhosphorus && !d.phosphorus ? "P低値" : ""],
     contradictions: d.urineCalciumPattern === "low" ? ["尿中Ca排泄低下は典型的PHPTと一致しにくく、FHHまたは尿中Caを低下させる条件の再評価が必要です。"] : [],
     missing: missing({ tests: ["尿Ca・尿Cr", "CCCRまたは24時間尿Ca", ...(d.vitaminD25 === "unmeasured" ? ["25(OH)D"] : [])], history: ["家族歴", "過去のCa推移"], medications: ["リチウム・サイアザイド"], examination: ["腎結石・骨密度"], course: [] }),
     nextChecks: ["尿Ca・尿CrとCCCR", "25(OH)D", "家族歴・過去Ca", "腎結石・骨密度評価"],
@@ -114,7 +115,7 @@ export function buildDiagnosticCards(input: ActionCenterInput): DiagnosticCard[]
   if (assessment.status === "low" && lowMg) add({
     id: "low-mg", name: "低Mg血症関連低Ca血症", tier: "primary", priority: "high",
     reason: `低Ca血症に加えてMgが低く、PTH反応が低Caに対して不十分であるためです。低MgはPTH分泌低下とPTH抵抗性の双方を起こし得ます。`,
-    supports: [caText, numericSupport("Mg", d.magnesium, "mg/dL", "低値"), !d.magnesium && d.magnesiumPattern === "low" ? "Mg低値" : "", pthLow ? "低Caに対してPTH反応が不十分" : "", findings.has("persistentHypocalcemia") ? "Ca補充への反応不良" : ""],
+    supports: [caText, numericSupport("Mg", d.magnesium, "mg/dL", "低値"), !d.magnesium && d.magnesiumPattern === "low" ? "Mg低値" : "", input.pthValue ? numericSupport("PTH", input.pthValue, "pg/mL", "低Caに対して反応不十分") : pthLow ? "低Caに対してPTH反応が不十分" : "", findings.has("persistentHypocalcemia") ? "Ca補充への反応不良" : ""],
     contradictions: [], missing: missing({ tests: ["Mg再検・K・P・Cr"], history: ["下痢・アルコール・栄養状態"], medications: ["PPI・利尿薬・シスプラチン"], examination: [], course: ["Ca補充への反応"] }),
     nextChecks: ["Mg再検", "K・P・Cr", "薬剤歴", "消化管喪失・栄養評価"],
     caution: "低Mg補正前に原発性副甲状腺機能低下症と断定しません。",
@@ -150,6 +151,26 @@ export function buildDiagnosticCards(input: ActionCenterInput): DiagnosticCard[]
     }));
   }
   return cards;
+}
+
+export function buildCauseTreatmentPlans(diagnoses: DiagnosticCard[]): CauseTreatmentPlan[] {
+  const plans: Record<string, Omit<CauseTreatmentPlan, "diagnosisId" | "diagnosisName">> = {
+    phpt: { treatment: ["脱水・Ca摂取・原因薬を評価し、病態に応じた管理を検討", "手術適応を評価"], additionalTests: ["FHH除外：尿Ca・尿Cr・CCCR", "腎結石評価・骨密度", "手術候補では局在診断"], consultation: ["内分泌内科・外科への相談を検討"], followup: ["Ca・腎機能・骨評価を経時確認"], caution: "頸部US・シンチはPHPTの確定診断ではなく局在評価です。" },
+    fhh: { treatment: ["通常は緊急治療や副甲状腺手術を自動提案しない"], additionalTests: ["採尿条件を整えてCCCRを再評価", "家族のCa・過去Ca", "必要に応じ遺伝学的検査"], consultation: ["不確実例では内分泌専門医相談を検討"], followup: ["Caと症状の推移を確認"], caution: "CCCR低値のみでFHHを確定しません。" },
+    pthrp: { treatment: ["高Caの重症度に応じた治療を並行して検討", "原発腫瘍に対する治療方針を検討"], additionalTests: ["原発巣検索・病期評価"], consultation: ["腫瘍関連診療科へ早期相談を検討"], followup: ["Ca再上昇・腎機能・尿量を監視"], caution: "PTHrP値だけで原発癌や治療を確定しません。" },
+    myeloma: { treatment: ["高Ca対応と骨髄腫治療の必要性を並行評価"], additionalTests: ["SPEP・免疫固定・血清遊離軽鎖", "尿蛋白電気泳動・尿免疫固定", "骨病変画像"], consultation: ["血液内科へ早期相談を検討"], followup: ["Ca・腎機能・血算・治療反応を追跡"], caution: "SPEP単独では軽鎖型を見逃す可能性があります。" },
+    "vitd-toxic": { treatment: ["原因となるVitD・Ca製剤の中止必要性を評価", "重症度に応じた高Ca対応を検討"], additionalTests: ["摂取製剤・用量・期間", "P・腎機能・尿Ca"], consultation: ["重症例では内分泌・腎臓内科相談を検討"], followup: ["Ca・25(OH)D・腎機能を経時確認"], caution: "製剤・摂取歴を確認せず治療を確定しません。" },
+    calcitriol: { treatment: ["原因病態の治療を検討", "感染症評価後にステロイド適応を判断"], additionalTests: ["胸部画像・リンパ節評価", "IGRA・結核・真菌症評価", "必要に応じ生検"], consultation: ["血液内科・呼吸器・感染症科への相談を検討"], followup: ["Ca・1,25(OH)₂D・原疾患活動性を追跡"], caution: "感染症除外前にステロイドへ機械的に誘導しません。" },
+    "ckd-mbd": { treatment: ["活性型VitD・リン吸着薬・カルシミメティクスを再評価", "透析条件を含め個別治療を検討"], additionalTests: ["Ca・P・PTH・ALPの経時変化", "25(OH)D"], consultation: ["腎臓内科相談を検討"], followup: ["単回値ではなく経時変化を追跡"], caution: "一般的PHPTの治療へ自動的に統合しません。" },
+    "low-mg": { treatment: ["Mg補正を優先して検討", "低Mgの原因治療を検討"], additionalTests: ["Mg再検・K・P・腎機能", "薬剤・下痢・栄養評価"], consultation: ["遷延・重症例では内分泌・腎臓内科相談を検討"], followup: ["Mg補正後にCa・PTH反応を再評価"], caution: "Ca単独補充では改善しにくく、低Mg補正前に原発性副甲状腺機能低下症と確定しません。" },
+    "hungry-bone": { treatment: ["Ca補充・活性型VitDを検討", "Mg補正を検討"], additionalTests: ["イオン化Ca・P・Mg・PTH", "術後経過"], consultation: ["術者・内分泌科への早期相談を検討"], followup: ["Ca・P・Mgを頻回再検し補充量を調整"], caution: "低Ca値だけでICUや単一投与法を自動決定しません。" },
+    hypopara: { treatment: ["症状と重症度に応じCa・活性型VitDを検討"], additionalTests: ["Mg・P・尿Ca", "手術・自己免疫歴"], consultation: ["内分泌内科相談を検討"], followup: ["Ca・P・尿Ca・腎機能を追跡"], caution: "血清Ca正常化のみを目標にせず腎保護も考慮します。" },
+    "low-ca-needs-data": { treatment: ["Red Flagがあれば原因確定前に緊急補正を検討"], additionalTests: ["PTH・Mg・P・腎機能・25(OH)D"], consultation: ["症候性・高度低Caでは救急／内分泌相談を検討"], followup: ["症状・心電図・イオン化Caを反復評価"], caution: "原因情報不足のため維持治療を確定しません。" },
+  };
+  return diagnoses.slice(0, 3).map((diagnosis) => {
+    const plan = plans[diagnosis.id] ?? { treatment: ["原因確定後の個別治療を検討"], additionalTests: diagnosis.nextChecks, consultation: ["必要に応じ専門科相談を検討"], followup: ["Caと症状の推移を確認"], caution: "処方を自動決定しません。" };
+    return { diagnosisId: diagnosis.id, diagnosisName: diagnosis.name, ...plan };
+  });
 }
 
 export function buildActionCenter(input: ActionCenterInput): ActionCenterResult {
@@ -284,7 +305,8 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     ? "ここは皮肉を言う場面ではありません。画面操作より患者評価を優先してください。"
     : lowMg ? "Caだけで戻らない。Mgを見ていないなら、まあ当然です。"
     : "確認は順番が大切です。診断名より、まず次の行動を整理しましょう。";
-  return { urgency, redFlag, redFlagReasons, summary, actions: sorted, missing, pretreatment, monitoring, cautions, characterMessage, diagnoses: buildDiagnosticCards(input) };
+  const diagnosticCards = buildDiagnosticCards(input);
+  return { urgency, redFlag, redFlagReasons, summary, actions: sorted, missing, pretreatment, monitoring, cautions, characterMessage, diagnoses: diagnosticCards, causePlans: buildCauseTreatmentPlans(diagnosticCards) };
 }
 
 export function formatDifferential(result: ActionCenterResult): string {
@@ -300,6 +322,18 @@ export function formatClinicalNote(result: ActionCenterResult): string {
   const first = result.diagnoses[0];
   if (!first) return "Ca、Albまたはイオン化Ca、症状、PTH等の入力後に鑑別を整理する。";
   return `${first.name}を${first.priority === "high" ? "優先して" : "鑑別として"}考える。${first.reason} 支持所見は${first.supports.slice(0, 4).join("、")}。${first.contradictions[0] ? `再評価点は${first.contradictions[0]}` : ""} 次に${first.nextChecks.slice(0, 4).join("、")}を確認・検討する。`;
+}
+
+export function formatInitialResponse(result: ActionCenterResult): string {
+  const allowed = new Set(["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"]);
+  return ["【現在の重症度から考える初期対応】", ...result.actions.filter((item) => allowed.has(item.category)).map((item) => `□ [${actionUrgencyLabel(item.urgency)}] ${item.label}`)].join("\n");
+}
+
+export function formatCauseTreatment(result: ActionCenterResult): string {
+  return result.causePlans.map((plan) => [
+    `【${plan.diagnosisName}】`, `治療方針：${plan.treatment.join("／")}`, `追加検査：${plan.additionalTests.join("／")}`,
+    `専門科：${plan.consultation.join("／")}`, `フォロー：${plan.followup.join("／")}`, `注意：${plan.caution}`,
+  ].join("\n")).join("\n\n");
 }
 
 export function formatActions(result: ActionCenterResult, scope: "summary" | "all" | "incomplete", completed: string[] = []): string {
