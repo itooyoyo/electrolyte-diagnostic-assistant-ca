@@ -6,10 +6,10 @@ export function AppHeader() {
         <span>Dr. Ito Medical Apps<small>MEDICAL HUB · EMERGENCY SERIES</small></span>
       </a>
       <nav className="header-nav" aria-label="ページ内ナビゲーション">
-        <a href="#about">About</a>
-        <a href="#step1">Start</a>
-        <a href="#clinical-workflow">Workflow</a>
-        <a href="#disclaimer">ご利用前に</a>
+        <a href="#case-input">症例入力</a>
+        <a href="#differential-diagnosis">鑑別診断</a>
+        <a href="#urgent-treatment">緊急対応・治療</a>
+        <a href="#treatment-guide">詳細ガイド</a>
       </nav>
     </header>
   );

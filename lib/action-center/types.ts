@@ -10,6 +10,31 @@ export interface ActionCenterInput {
   symptoms: string[];
   contexts: string[];
   completed: string[];
+  hemoglobin: string;
+  agRatio: string;
+  cccr: string;
+}
+
+export type DiagnosticTier = "primary" | "exclude" | "needsData";
+export type DiagnosticPriority = "high" | "medium" | "low" | "pending";
+export interface DiagnosticMissing {
+  tests: string[];
+  history: string[];
+  medications: string[];
+  examination: string[];
+  course: string[];
+}
+export interface DiagnosticCard {
+  id: string;
+  name: string;
+  tier: DiagnosticTier;
+  priority: DiagnosticPriority;
+  reason: string;
+  supports: string[];
+  contradictions: string[];
+  missing: DiagnosticMissing;
+  nextChecks: string[];
+  caution?: string;
 }
 
 export interface ClinicalAction {
@@ -31,4 +56,5 @@ export interface ActionCenterResult {
   monitoring: string[];
   cautions: string[];
   characterMessage: string;
+  diagnoses: DiagnosticCard[];
 }

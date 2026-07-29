@@ -724,3 +724,73 @@ footer p { margin: 0; }
   html { scroll-behavior: auto; }
   .navigator, .result-hero .navigator, .hud-scan, .character-3head { animation: none; }
 }
+
+/* Simplified clinical information architecture */
+.unified-clinical-flow { max-width:1180px; margin:2rem auto 0; padding:0 1.25rem; }
+.clinical-section-nav { position:sticky; top:74px; z-index:12; display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:2rem; padding:.45rem; border:1px solid rgba(118,181,197,.25); border-radius:14px; background:rgba(7,35,44,.94); backdrop-filter:blur(12px); }
+.clinical-section-nav a { border-radius:10px; padding:.65rem .5rem; color:#d7f2f7; text-align:center; text-decoration:none; font-size:.85rem; font-weight:800; }
+.clinical-section-nav a:hover, .clinical-section-nav a:focus-visible { background:#15596b; outline:2px solid #67e8f9; }
+.case-input-section, .differential-results { scroll-margin-top:150px; margin-bottom:3.5rem; }
+.case-input-section > header, .differential-results > header { margin-bottom:1rem; }
+.case-input-section h2, .differential-results h2 { margin:.2rem 0; font-size:clamp(1.7rem,4vw,2.5rem); }
+.case-input-card { border:1px solid #315c68; border-radius:20px; padding:1.25rem; color:#eefbfe; background:linear-gradient(145deg,#0c303a,#102932); box-shadow:0 18px 55px rgba(2,23,30,.24); }
+.case-input-card h3 { margin:0 0 .8rem; }
+.case-basic-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.7rem; }
+.case-basic-grid label { display:grid; gap:.3rem; min-width:0; font-weight:800; }
+.case-basic-grid label > span { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; font-size:.83rem; }
+.case-basic-grid small { color:#9ec7d0; font-weight:500; }
+.case-basic-grid input, .case-basic-grid select { width:100%; min-width:0; height:42px; border:1px solid #527985; border-radius:9px; padding:.55rem .65rem; color:#f4fcfe; background:#09242c; }
+.case-basic-grid input:focus-visible, .case-basic-grid select:focus-visible { outline:3px solid #67e8f9; outline-offset:2px; }
+.case-symptoms { display:flex; flex-wrap:wrap; gap:.45rem; margin:1rem 0 0; border:0; padding:0; }
+.case-symptoms legend { width:100%; margin-bottom:.35rem; color:#b9dce3; font-size:.83rem; font-weight:900; }
+.case-symptoms button { min-height:42px; border:1px solid #527985; border-radius:999px; padding:.5rem .8rem; color:#e8f8fb; background:#133b46; cursor:pointer; }
+.case-symptoms button.selected { border-color:#f3a348; color:white; background:#7e4715; font-weight:900; }
+.detail-input-toggle, .show-more-diagnoses, .treatment-expand-toggle { margin-top:1rem; border:1px solid #50a8bb; border-radius:999px; padding:.65rem 1rem; color:#e5f8fb; background:#0d5363; font-weight:900; cursor:pointer; }
+.case-detail-panel { margin-top:1rem; border-top:1px solid #315c68; padding-top:1rem; }
+.differential-results { color:#153d47; }
+.diagnostic-card-list { display:grid; gap:1rem; }
+.diagnostic-card { overflow:hidden; border:1px solid #b9d4da; border-left:5px solid #2c8397; border-radius:17px; background:#f7fbfc; box-shadow:0 12px 35px rgba(12,62,74,.08); }
+.diagnostic-card.priority-high { border-left-color:#bd581e; }
+.diagnostic-card.priority-medium { border-left-color:#a26e10; }
+.diagnostic-card.priority-low { border-left-color:#247a65; }
+.diagnostic-card > header, .diagnostic-card > section, .diagnostic-card > details { padding:.9rem 1.1rem; }
+.diagnostic-card > header { display:grid; grid-template-columns:1fr auto; align-items:center; gap:.2rem 1rem; color:white; background:#123f4a; }
+.diagnostic-card > header span { color:#9edce8; font-size:.75rem; font-weight:900; letter-spacing:.04em; }
+.diagnostic-card > header b { grid-row:1 / span 2; grid-column:2; border:1px solid currentColor; border-radius:999px; padding:.25rem .6rem; font-size:.78rem; }
+.diagnostic-card > header h3 { margin:0; font-size:1.2rem; }
+.diagnostic-reason { border-bottom:1px solid #d3e3e6; background:#eaf5f7; }
+.diagnostic-reason p, .diagnostic-card section p { margin:.35rem 0; line-height:1.65; }
+.diagnostic-card > details { border-top:1px solid #d3e3e6; }
+.diagnostic-card summary { cursor:pointer; font-weight:900; color:#166277; }
+.diagnostic-detail-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; margin-top:.9rem; }
+.diagnostic-detail-grid section { border-radius:10px; padding:.75rem; background:white; }
+.diagnostic-detail-grid p { overflow-wrap:anywhere; }
+.diagnostic-contradictions { color:#7b332b; background:#fff3f1 !important; }
+.diagnostic-caution { margin:.8rem 0 0; border-left:4px solid #d78628; padding:.6rem .8rem; background:#fff7e9; }
+.diagnostic-empty, .action-empty { border:1px dashed #8bb1ba; border-radius:14px; padding:1rem; color:#5a7176; background:rgba(239,248,250,.7); }
+.section-copy-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:1rem; }
+.section-copy-actions button { min-height:40px; border:1px solid #377e8e; border-radius:999px; padding:.55rem .8rem; color:#175466; background:white; font-weight:800; cursor:pointer; }
+.section-copy-actions span { color:#08724e; font-weight:900; }
+#urgent-treatment.action-center { scroll-margin-top:150px; margin-top:0; padding:0; }
+.compact-action-summary { border:1px solid #a9cbd2; border-radius:15px; padding:1rem 1.15rem; background:#eff8fa; }
+.compact-action-summary h3 { margin:0 0 .55rem; }
+.compact-action-summary ol { display:grid; gap:.35rem; margin:0; padding:0; list-style:none; }
+.compact-action-summary li { display:flex; gap:.55rem; align-items:center; }
+.compact-action-summary li b { min-width:2.5rem; border-radius:999px; padding:.15rem .4rem; color:white; background:#486d75; text-align:center; font-size:.72rem; }
+.action-consultation { margin-top:.8rem; border:1px solid #bfd9de; border-radius:14px; padding:1rem; background:#f2fafb; }
+.treatment-expand-toggle { margin-top:0; }
+
+@media (max-width:800px) {
+  .clinical-section-nav { top:64px; overflow-x:auto; grid-template-columns:repeat(4,minmax(125px,1fr)); }
+  .case-basic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .diagnostic-detail-grid { grid-template-columns:1fr; }
+}
+@media (max-width:480px) {
+  .unified-clinical-flow { padding:0 .75rem; }
+  .clinical-section-nav { margin-inline:-.25rem; }
+  .case-input-card { padding:.9rem; border-radius:15px; }
+  .case-basic-grid { gap:.55rem; }
+  .case-basic-grid input, .case-basic-grid select { height:40px; padding:.45rem .5rem; }
+  .diagnostic-card > header, .diagnostic-card > section, .diagnostic-card > details { padding:.8rem; }
+  .section-copy-actions button { flex:1 1 auto; }
+}

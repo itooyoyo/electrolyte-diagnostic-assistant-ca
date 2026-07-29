@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildActionCenter, createEmptyActionCenterInput, formatActions, treatmentSafetyFor } from "../lib/action-center/actionCenterLogic.ts";
+import { readFileSync } from "node:fs";
+import { buildActionCenter, createEmptyActionCenterInput, formatActions, formatClinicalNote, formatDifferential, treatmentSafetyFor } from "../lib/action-center/actionCenterLogic.ts";
 import { actionCenterCases as cases } from "./fixtures/actionCenterCases.ts";
 
 const ids = (key: keyof typeof cases) => buildActionCenter(cases[key]).actions.map((item) => item.id);
@@ -115,4 +116,68 @@ test("新しい症例の初期値はチェック状態と患者情報を保持�
 test("Treatment Guideの薬剤注意事項を共通参照する", () => {
   assert.ok(treatmentSafetyFor("iv-calcium").some((item) => item.includes("単一の標準自動処方")));
   assert.ok(treatmentSafetyFor("antiresorptive").some((item) => item.includes("腎機能")));
+});
+
+test("PHPTの理由へ高Ca・PTH非抑制・低Pを反映する", () => {
+  const card = buildActionCenter(cases.phpt).diagnoses.find((item) => item.id === "phpt")!;
+  assert.match(card.reason, /高Ca血症/); assert.match(card.reason, /PTH/); assert.match(card.reason, /Pが低値/);
+  assert.ok(card.supports.some((item) => item.includes("11.8")));
+});
+
+test("FHHの理由と支持所見へ尿Ca・CCCR・家族歴を反映する", () => {
+  const card = buildActionCenter(cases.fhh).diagnoses.find((item) => item.id === "fhh")!;
+  assert.match(card.reason, /尿中Ca排泄低下/);
+  assert.ok(card.supports.some((item) => item.includes("CCCR 0.008")));
+  assert.ok(card.supports.some((item) => item.includes("家族")));
+  assert.match(card.caution!, /CCCR低値のみでFHHを確定せず/);
+});
+
+test("PTHrP・骨髄腫の理由へ入力された具体所見を反映する", () => {
+  const pthrp = buildActionCenter(cases.pthrp).diagnoses.find((item) => item.id === "pthrp")!;
+  assert.match(pthrp.reason, /PTHが抑制/); assert.match(pthrp.reason, /PTHrPが高値/); assert.match(pthrp.reason, /体重減少/);
+  const mm = buildActionCenter(cases.myeloma).diagnoses.find((item) => item.id === "myeloma")!;
+  assert.match(mm.reason, /高Ca、貧血、腎障害、骨痛、異常蛋白所見/);
+  assert.ok(mm.supports.some((item) => item.includes("Hb 8.8")));
+});
+
+test("VitD分岐の理由と感染症除外注意を表示する", () => {
+  const toxic = buildActionCenter(cases.vitaminD).diagnoses.find((item) => item.id === "vitd-toxic")!;
+  assert.match(toxic.reason, /25\(OH\)Dが高値/);
+  const calcitriol = buildActionCenter(cases.calcitriol).diagnoses.find((item) => item.id === "calcitriol")!;
+  assert.match(calcitriol.reason, /リンパ腫や肉芽腫性疾患/);
+  assert.match(calcitriol.caution!, /感染症除外前/);
+});
+
+test("CKD-MBD・低Mg・Hungry boneの理由へ具体条件を反映する", () => {
+  const ckd = buildActionCenter(cases.ckdMbd).diagnoses.find((item) => item.id === "ckd-mbd")!;
+  assert.match(ckd.reason, /高度腎機能低下、高P、PTH高値、高Ca/);
+  assert.ok(ckd.supports.some((item) => item.includes("eGFR 16")));
+  const mg = buildActionCenter(cases.lowMg).diagnoses.find((item) => item.id === "low-mg")!;
+  assert.match(mg.reason, /PTH反応が低Caに対して不十分/);
+  assert.match(mg.caution!, /断定しません/);
+  const hungry = buildActionCenter(cases.hungryBone).diagnoses.find((item) => item.id === "hungry-bone")!;
+  assert.match(hungry.reason, /副甲状腺手術後早期/);
+  assert.ok(hungry.supports.some((item) => item.includes("ALP 850")));
+});
+
+test("未入力値を支持所見へ使わず不足情報を重複させない", () => {
+  const cards = buildActionCenter(cases.phpt).diagnoses;
+  assert.ok(cards.every((card) => card.supports.every(Boolean)));
+  for (const card of cards) for (const group of Object.values(card.missing)) assert.equal(new Set(group).size, group.length);
+});
+
+test("鑑別コピーと診療録要約に理由を含み星表示を使わない", () => {
+  const result = buildActionCenter(cases.lowMg);
+  assert.match(formatDifferential(result), /理由：/);
+  assert.match(formatClinicalNote(result), /低Mg血症関連低Ca血症/);
+  assert.doesNotMatch(formatDifferential(result), /★/);
+});
+
+test("診療画面からWorkflow Progressと大型Action Summaryを除外し詳細ガイドを初期閉鎖する", () => {
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const actionUi = readFileSync(new URL("../components/action-center/ActionCenter.tsx", import.meta.url), "utf8");
+  const treatmentUi = readFileSync(new URL("../components/treatment/TreatmentGuide.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /ClinicalWorkflow|DifferentialNavigator/);
+  assert.doesNotMatch(actionUi, /Workflow Progress|Action Summary/);
+  assert.match(treatmentUi, /useState\(false\)/);
 });

@@ -39,6 +39,7 @@ function ToggleGrid({ options, selected, onToggle }: {
 
 export function TreatmentGuide() {
   const [input, setInput] = useState<TreatmentInput>(() => createInput("hyper"));
+  const [expanded, setExpanded] = useState(false);
   const [characterVisible, setCharacterVisible] = useState(true);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -46,39 +47,6 @@ export function TreatmentGuide() {
     if (saved === null) return;
     const timer = window.setTimeout(() => setCharacterVisible(saved === "true"), 0);
     return () => window.clearTimeout(timer);
-  }, []);
-  useEffect(() => {
-    const saved = window.localStorage.getItem("calcium-differential-input");
-    if (!saved) return;
-    try {
-      const previous = JSON.parse(saved) as {
-        totalCalcium?: string; albumin?: string; ionizedCalcium?: string; phosphorus?: string;
-        magnesium?: string; egfr?: string; findings?: string[];
-      };
-      const total = Number(previous.totalCalcium);
-      const albumin = Number(previous.albumin);
-      const corrected = previous.totalCalcium && previous.albumin
-        ? (albumin >= 4 ? total : total + (4 - albumin) * 0.8).toFixed(1)
-        : "";
-      const findings = previous.findings ?? [];
-      const symptomIds = symptomOptions.map(([id]) => id).filter((id) => findings.includes(id));
-      const contextMap: Record<string, string> = {
-        ckd: "renalFailure", knownMalignancy: "malignancy", neckSurgery: "postNeckSurgery",
-        parathyroidSurgery: "postNeckSurgery", denosumab: "denosumab",
-        ppi: "ppi",
-      };
-      const contextIds = findings.map((id) => contextMap[id]).filter(Boolean);
-      const timer = window.setTimeout(() => {
-        setInput((current) => ({
-          ...current, correctedCalcium: corrected, ionizedCalcium: previous.ionizedCalcium ?? "",
-          phosphorus: previous.phosphorus ?? "", magnesium: previous.magnesium ?? "", egfr: previous.egfr ?? "",
-          symptoms: symptomIds, contexts: [...new Set(contextIds)],
-        }));
-      }, 0);
-      return () => window.clearTimeout(timer);
-    } catch {
-      window.localStorage.removeItem("calcium-differential-input");
-    }
   }, []);
   const assessment = useMemo(() => assessTreatment(input), [input]);
   const activeMedications = medications.filter((item) => assessment.medicationIds.includes(item.id));
@@ -104,10 +72,12 @@ export function TreatmentGuide() {
   return (
     <section id="treatment-guide" className="treatment-shell">
       <div className="treatment-heading">
-        <div><p className="eyebrow">TREATMENT GUIDE</p><h2>高Ca・低Ca 治療ガイド</h2><p>診断とは独立した治療支援・教育機能です。入力から処方を自動確定しません。</p></div>
-        <button type="button" className="character-toggle" onClick={toggleTreatmentCharacter}>AIガイド {characterVisible ? "OFF" : "ON"}</button>
+        <div><p className="eyebrow">DETAILED TREATMENT GUIDE</p><h2>詳細治療ガイド</h2><p>鑑別診断とは独立した教育・治療支援情報です。入力内容から処方を自動確定しません。</p></div>
+        <button type="button" className="treatment-expand-toggle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>{expanded ? "詳細ガイドを閉じる" : "詳細ガイドを開く"}</button>
       </div>
 
+      {expanded && <>
+      <button type="button" className="character-toggle" onClick={toggleTreatmentCharacter}>AIガイド {characterVisible ? "OFF" : "ON"}</button>
       <nav className="treatment-mode" aria-label="治療対象">
         <button type="button" className={input.mode === "hyper" ? "active high" : ""} onClick={() => setMode("hyper")}><strong>高Ca血症</strong><span>脱水補正・骨吸収抑制・透析相談</span></button>
         <button type="button" className={input.mode === "hypo" ? "active low" : ""} onClick={() => setMode("hypo")}><strong>低Ca血症</strong><span>静注適応・経口補充・原因別治療</span></button>
@@ -156,6 +126,7 @@ export function TreatmentGuide() {
         <p className="treatment-safety">{universalSafety}<br />本ツールは医療従事者向けの診療支援・教育目的です。最終的な治療判断は担当医が行ってください。</p>
         <div className="treatment-actions"><button type="button" onClick={copy}>結果をコピー</button><button type="button" onClick={() => { setInput(createInput(input.mode)); setCopied(false); }}>入力をリセット</button>{copied && <span>コピーしました</span>}</div>
       </div>
+      </>}
     </section>
   );
 }
