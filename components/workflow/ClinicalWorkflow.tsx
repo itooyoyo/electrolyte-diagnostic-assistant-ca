@@ -49,11 +49,16 @@ export function ClinicalWorkflow() {
   }, []);
   useEffect(() => { window.localStorage.setItem("calcium-workflow-ui", JSON.stringify({ activeStep })); }, [activeStep]);
   const reset = () => { setInput(createWorkflow()); setActiveStep(1); window.localStorage.removeItem("calcium-workflow-ui"); };
+  const printWorkflow = () => {
+    document.body.dataset.printTarget = "workflow";
+    window.print();
+    window.setTimeout(() => delete document.body.dataset.printTarget, 0);
+  };
 
   return <section id="clinical-workflow" className="clinical-workflow" aria-labelledby="workflow-title">
     <header className="workflow-hero">
       <div><p className="eyebrow">CLINICAL WORKFLOW</p><h2 id="workflow-title">カルシウム診療フロー</h2><p>評価・原因検索・治療・フォローを、未確認事項を残したまま安全に整理します。</p></div>
-      <div className="workflow-actions"><button type="button" onClick={() => window.print()}>ワークフローを印刷</button><button type="button" onClick={() => window.print()}>PDF保存</button></div>
+      <div className="workflow-actions"><button type="button" onClick={printWorkflow}>ワークフローを印刷</button><button type="button" onClick={printWorkflow}>PDF保存</button></div>
     </header>
 
     {result.redFlag && <div className="workflow-emergency" role="alert" aria-live="assertive"><strong>緊急対応を優先</strong><span>アプリ入力より患者評価を優先してください。原因確定やPTH結果を待たず、安全な初期対応と専門科相談を検討します。{result.redFlagReasons.length ? ` ${result.redFlagReasons.join("・")}` : ""}</span></div>}

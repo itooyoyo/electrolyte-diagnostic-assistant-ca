@@ -550,6 +550,66 @@ footer p { margin: 0; }
 }
 .workflow-print-summary { display: none; }
 
+/* Action Center */
+.action-center { max-width: 1180px; margin: 3rem auto; padding: 0 1.25rem; color: #173b44; }
+.action-center-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.action-center-head h2 { margin: .2rem 0; font-size: clamp(1.65rem, 4vw, 2.6rem); }
+.action-overall { flex: 0 0 auto; border-radius: 999px; padding: .55rem .85rem; color: white; font-weight: 900; }
+.action-overall.emergency, .action-item.emergency b, .action-summary li span.emergency { background: #9d2430; }
+.action-overall.high, .action-item.high b, .action-summary li span.high { background: #bd581e; }
+.action-overall.medium, .action-item.medium b, .action-summary li span.medium { background: #a26e10; }
+.action-overall.low, .action-item.low b, .action-summary li span.low { background: #247a65; }
+.action-overall.pending, .action-item.pending b, .action-summary li span.pending { background: #66767a; }
+.action-emergency { position: relative; z-index: 2; margin-bottom: .8rem; border: 3px solid #9d2430; border-radius: 14px; padding: 1rem 1.15rem; background: #fff0f1; color: #7d1520; }
+.action-emergency strong { font-size: 1.15rem; }
+.action-emergency p { margin: .3rem 0 0; }
+.action-summary { border-radius: 18px; padding: 1.2rem 1.35rem; color: white; background: linear-gradient(135deg, #0b3945, #11647a); box-shadow: 0 16px 40px rgba(8, 51, 62, .18); }
+.action-summary h3 { margin: .15rem 0 .7rem; font-size: 1.45rem; }
+.action-summary ol { display: grid; grid-template-columns: repeat(2, 1fr); gap: .45rem 1rem; margin: 0; padding: 0; list-style: none; }
+.action-summary li { display: flex; align-items: center; gap: .55rem; font-weight: 800; overflow-wrap: anywhere; }
+.action-summary li span { min-width: 2.5rem; border-radius: 999px; padding: .15rem .45rem; text-align: center; font-size: .72rem; color: white; }
+.action-accordion { width: 100%; margin-top: .8rem; border: 1px solid #9abcc4; border-radius: 12px; padding: .8rem 1rem; background: white; color: #16434e; font-weight: 900; cursor: pointer; }
+.action-center-body { margin-top: .8rem; }
+.action-inputs, .action-list, .action-detail-grid section, .action-missing, .action-cautions { border: 1px solid #c7dadd; border-radius: 15px; padding: 1rem; background: white; }
+.action-field-grid, .action-select-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .65rem; }
+.action-select-grid { margin-top: .7rem; }
+.action-field-grid label, .action-select-grid label { display: grid; gap: .25rem; font-size: .78rem; font-weight: 800; }
+.action-field-grid input, .action-select-grid select { min-width: 0; width: 100%; border: 1px solid #aac2c8; border-radius: 8px; padding: .58rem; background: white; }
+.action-toggle-grid { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.action-toggle-grid button { min-height: 42px; border: 1px solid #9abcc4; border-radius: 999px; padding: .5rem .75rem; background: #f8fbfc; color: #24515b; cursor: pointer; }
+.action-toggle-grid button.selected { border-color: #9d2430; background: #fff0f1; color: #851c27; font-weight: 900; }
+.action-missing { margin-top: .8rem; border-color: #dfb18e; background: #fff6ed; color: #78401c; }
+.action-missing p { margin: .3rem 0 0; }
+.action-list { display: grid; gap: .5rem; margin-top: .8rem; }
+.action-list h3, .action-detail-grid h3, .action-cautions h3 { margin: 0 0 .5rem; }
+.action-item { display: grid; grid-template-columns: 24px 1fr; gap: .45rem; align-items: start; border: 1px solid #d2e0e2; border-radius: 10px; padding: .65rem .75rem; break-inside: avoid; cursor: pointer; }
+.action-item input { width: 20px; height: 20px; margin-top: .15rem; }
+.action-item > span { display: grid; grid-template-columns: 3rem 1fr; gap: .2rem .5rem; align-items: center; }
+.action-item b { border-radius: 999px; padding: .1rem .4rem; color: white; text-align: center; font-size: .7rem; }
+.action-item small { grid-column: 2; color: #61767b; overflow-wrap: anywhere; }
+.action-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .8rem; }
+.action-detail-grid p { margin: .35rem 0; }
+.action-cautions { margin-top: .8rem; border-color: #e6b1aa; background: #fff4f2; color: #7d2d26; }
+.action-character-message { border-left: 4px solid #0b8199; padding: .7rem 1rem; background: #eefbfe; }
+.action-character-message.serious { border-color: #9d2430; background: #fff0f1; color: #7d1520; font-weight: 800; }
+.action-check-note { color: #5d7075; font-size: .83rem; }
+.action-buttons { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.action-buttons button { min-height: 42px; border: 1px solid #29778a; border-radius: 999px; padding: .6rem .8rem; background: white; color: #155060; font-weight: 800; cursor: pointer; }
+.action-buttons span { color: #08724e; font-weight: 900; }
+.action-center button:focus-visible, .action-center input:focus-visible, .action-center select:focus-visible { outline: 3px solid #0891b2; outline-offset: 2px; }
+
+@media (max-width: 800px) {
+  .action-center-head { align-items: flex-start; flex-direction: column; }
+  .action-field-grid, .action-select-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 480px) {
+  .action-center { margin: 2rem auto; padding: 0 .75rem; }
+  .action-summary ol, .action-detail-grid { grid-template-columns: 1fr; }
+  .action-field-grid, .action-select-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .action-summary { padding: 1rem; }
+  .action-buttons button { flex: 1 1 calc(50% - .5rem); }
+}
+
 @media (max-width: 800px) {
   .workflow-hero { align-items: flex-start; flex-direction: column; }
   .workflow-timeline::before { left: 21px; }
@@ -573,7 +633,31 @@ footer p { margin: 0; }
 @media print {
   @page { size: A4 portrait; margin: 8mm; }
   body * { visibility: hidden !important; }
-  .clinical-workflow, .clinical-workflow * { visibility: visible !important; }
+  body[data-print-target="workflow"] .clinical-workflow,
+  body[data-print-target="workflow"] .clinical-workflow *,
+  body[data-print-target="action-center"] .action-center,
+  body[data-print-target="action-center"] .action-center * { visibility: visible !important; }
+  body[data-print-target="action-center"] .action-center { position: absolute; inset: 0; max-width: none; margin: 0; padding: 0; color: #111; font-size: 10pt; }
+  body[data-print-target="action-center"] .action-center-head { margin-bottom: 4mm; }
+  body[data-print-target="action-center"] .action-center-head h2 { font-size: 18pt; }
+  body[data-print-target="action-center"] .action-accordion,
+  body[data-print-target="action-center"] .action-inputs,
+  body[data-print-target="action-center"] .action-buttons,
+  body[data-print-target="action-center"] .action-character-message { display: none !important; }
+  body[data-print-target="action-center"] .action-center-body { display: block !important; }
+  body[data-print-target="action-center"] .action-summary { padding: 4mm; color: #111; background: white !important; border: 2px solid #333; box-shadow: none; }
+  body[data-print-target="action-center"] .action-summary ol { grid-template-columns: 1fr 1fr; }
+  body[data-print-target="action-center"] .action-summary li span,
+  body[data-print-target="action-center"] .action-item b,
+  body[data-print-target="action-center"] .action-overall { border: 1px solid #333; color: #111; background: white !important; }
+  body[data-print-target="action-center"] .action-list,
+  body[data-print-target="action-center"] .action-detail-grid section,
+  body[data-print-target="action-center"] .action-cautions,
+  body[data-print-target="action-center"] .action-missing { padding: 3mm; box-shadow: none; }
+  body[data-print-target="action-center"] .action-item { padding: 2mm; }
+  body[data-print-target="action-center"] .action-item,
+  body[data-print-target="action-center"] .action-detail-grid section,
+  body[data-print-target="action-center"] .action-cautions { break-inside: avoid; }
   .clinical-workflow { position: absolute; inset: 0; max-width: none; margin: 0; padding: 0; color: #111; font-size: 8px; }
   .workflow-actions, .workflow-print-note, .workflow-timeline, .workflow-conclusion, .workflow-missing { display: none !important; }
   .workflow-hero { margin-bottom: 4px; }

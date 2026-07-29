@@ -5,6 +5,7 @@ import { Disclaimer } from "@/components/Disclaimer";
 import { DifferentialNavigator } from "@/components/DifferentialNavigator";
 import { TreatmentGuide } from "@/components/treatment/TreatmentGuide";
 import { ClinicalWorkflow } from "@/components/workflow/ClinicalWorkflow";
+import { ActionCenter } from "@/components/action-center/ActionCenter";
 
 export default function Home() {
   return (
@@ -27,6 +28,7 @@ export default function Home() {
           <a href="#clinical-workflow"><span>04</span><strong>Clinical Workflow</strong><small>評価から紹介まで8 Step</small></a>
         </section>
 
+        <ActionCenter />
         <ClinicalWorkflow />
         <DifferentialNavigator />
         <TreatmentGuide />
