@@ -153,6 +153,76 @@ footer { max-width: 1160px; margin: auto; padding: 34px 24px; color: var(--muted
 footer div { display: flex; flex-direction: column; }
 footer strong { color: var(--text); font-size: 14px; }
 footer p { margin: 0; }
+.diagnostic-shell { max-width:1160px; margin:0 auto; padding:14px 24px 76px; }
+.diagnostic-progress { position:sticky; top:68px; z-index:10; display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:8px; overflow:hidden; background:rgba(3,7,18,.94); backdrop-filter:blur(14px); }
+.diagnostic-progress button { min-height:56px; border:0; border-right:1px solid var(--line); background:transparent; color:#698394; font-size:12px; font-weight:800; }
+.diagnostic-progress button:last-child { border-right:0; }
+.diagnostic-progress button span { display:inline-grid; place-items:center; width:24px; height:24px; margin-right:7px; border:1px solid currentColor; border-radius:50%; }
+.diagnostic-progress button.active { color:var(--teal); background:rgba(53,215,255,.055); }
+.diagnostic-panel { margin-top:18px; padding:clamp(20px,4vw,36px); border:1px solid var(--line); border-radius:8px; background:rgba(8,20,36,.9); box-shadow:0 22px 60px rgba(0,0,0,.22); }
+.diagnostic-step-header { display:flex; gap:16px; align-items:flex-start; padding-bottom:24px; margin-bottom:24px; border-bottom:1px solid var(--line); }
+.diagnostic-step-header > span { flex:none; padding:5px 8px; border-radius:4px; background:rgba(53,215,255,.1); color:var(--teal); font-size:10px; font-weight:900; }
+.diagnostic-step-header h2 { margin:-5px 0 3px; font-size:clamp(22px,3vw,32px); }
+.diagnostic-step-header p { margin:0; color:var(--muted); font-size:13px; }
+.diagnostic-field-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.diagnostic-field { min-width:0; }
+.diagnostic-field > span { display:flex; align-items:baseline; gap:6px; margin-bottom:6px; font-size:13px; font-weight:800; }
+.diagnostic-field b { color:var(--high); font-size:9px; }
+.diagnostic-field small { margin-left:auto; color:var(--muted); font-size:10px; font-weight:500; }
+.diagnostic-field input,.diagnostic-select select { width:100%; min-height:48px; border:1px solid #355166; border-radius:6px; padding:10px 12px; background:#06111f; color:var(--text); font-size:16px; }
+.diagnostic-field input:focus,.diagnostic-select select:focus { outline:3px solid rgba(53,215,255,.2); border-color:var(--teal); }
+.input-warning { margin-top:12px; padding:10px 12px; border-left:3px solid var(--warn); background:var(--warn-bg); color:var(--warn); font-size:12px; }
+.diagnostic-actions { display:flex; justify-content:space-between; gap:12px; margin-top:28px; }
+.diagnostic-actions button { min-height:48px; border:1px solid var(--line); border-radius:7px; padding:10px 17px; background:transparent; color:var(--muted); font-weight:800; }
+.diagnostic-actions .diagnostic-primary { margin-left:auto; border-color:#8ceaff; background:linear-gradient(135deg,#7deaff,#35d7ff); color:#03131c; box-shadow:0 12px 30px rgba(18,181,221,.16); }
+.diagnostic-actions button:disabled { opacity:.4; cursor:not-allowed; }
+.diagnostic-select { display:block; }
+.diagnostic-select > span { display:block; margin-bottom:6px; color:#cfe3ed; font-size:13px; font-weight:800; }
+.pth-meaning { margin-top:18px; padding:16px; border-left:3px solid var(--teal); background:rgba(53,215,255,.055); }
+.pth-meaning strong { color:var(--teal); }
+.pth-meaning p { margin:4px 0; }
+.pth-meaning small { color:var(--muted); }
+.pattern-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.cccr-calculator,.finding-group,.clinical-pearl-details { margin-top:18px; border:1px solid var(--line); border-radius:7px; padding:0 16px; background:#071422; }
+.cccr-calculator > summary,.finding-group > summary,.clinical-pearl-details > summary { display:flex; justify-content:space-between; min-height:52px; color:var(--text); }
+.finding-group summary small { color:var(--teal); }
+.cccr-calculator > p,.cccr-calculator > small { display:block; color:var(--muted); font-size:12px; }
+.cccr-calculator > strong { display:block; margin:16px 0 2px; color:var(--teal); font-size:20px; }
+.cccr-calculator .diagnostic-field-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.diagnostic-check-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:0 0 16px; }
+.diagnostic-check-grid label { min-height:44px; display:flex; align-items:center; gap:9px; padding:8px; border-radius:5px; color:#cbdce5; font-size:13px; }
+.diagnostic-check-grid label:hover { background:rgba(53,215,255,.05); }
+.diagnostic-check-grid input { width:18px; height:18px; accent-color:var(--teal); }
+.diagnostic-red-flag { margin-bottom:14px; padding:14px 16px; border:1px solid rgba(255,146,153,.5); border-radius:7px; background:var(--danger-bg); color:#ffd7d9; }
+.diagnostic-red-flag strong { color:var(--danger); letter-spacing:.05em; }
+.diagnostic-red-flag p { margin:3px 0 0; }
+.result-command { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; padding:20px; border:1px solid rgba(53,215,255,.25); border-radius:8px; background:linear-gradient(135deg,rgba(53,215,255,.08),rgba(8,20,36,.3)); }
+.result-command span { color:var(--teal); font-size:11px; font-weight:900; }
+.result-command h3 { margin:4px 0; font-size:clamp(21px,3vw,30px); }
+.result-command p { margin:0; color:var(--muted); }
+.result-command button { min-height:44px; flex:none; border:1px solid var(--teal); border-radius:6px; padding:8px 12px; background:transparent; color:var(--teal); font-weight:800; }
+.diagnostic-notice { margin-top:14px; padding:14px 16px; border-left:3px solid var(--teal); background:rgba(53,215,255,.055); }
+.diagnostic-notice p { margin:3px 0 0; color:var(--muted); }
+.result-columns { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:18px; }
+.result-columns > section,.result-section { padding:18px; border-top:1px solid var(--line); }
+.result-columns h3,.result-section h3 { margin:0 0 12px; color:#dff8ff; font-size:16px; }
+.result-columns details { border-bottom:1px solid var(--line); }
+.result-columns details summary { display:flex; flex-direction:column; align-items:flex-start; padding:10px 0; min-height:48px; color:var(--text); }
+.result-columns details summary small { color:var(--teal); font-size:10px; }
+.result-columns details p,.result-section p { color:var(--muted); font-size:13px; }
+.diagnostic-caution { color:var(--warn)!important; }
+.must-not-miss { padding:10px 12px; border-left:3px solid var(--danger); background:var(--danger-bg); color:#ffd7d9!important; }
+.result-muted { color:var(--muted); }
+.test-checklist { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:0; list-style:none; }
+.test-checklist li { display:flex; gap:8px; padding:8px 10px; background:rgba(255,255,255,.025); color:#c7dbe8; font-size:12px; }
+.test-checklist span { color:var(--teal); }
+.future-treatment { margin-top:18px; padding:16px; border:1px dashed var(--line); border-radius:7px; text-align:center; color:var(--muted); }
+.future-treatment strong { color:#cfe3ed; }
+.future-treatment p { margin:2px 0 0; font-size:12px; }
+.medical-safety { margin-top:18px; padding:14px 16px; background:#050d17; color:#9fb6c8; font-size:12px; line-height:1.75; }
+.copy-status { color:var(--teal); text-align:right; font-size:12px; }
+.clinical-pearl-details { padding-bottom:12px; }
+.clinical-pearl-details p { color:#bfd4df; font-size:13px; }
 @media (max-width: 800px) {
   .hero { min-height: auto; grid-template-columns: 1fr; padding-top: 56px; padding-bottom: 40px; }
   .hero-guide { min-height: 220px; justify-content: flex-end; }
@@ -161,6 +231,9 @@ footer p { margin: 0; }
   .workspace { grid-template-columns: 1fr; }
   .result-panel { position: static; }
   .action-list, .test-columns, .pearl-grid { grid-template-columns: 1fr; }
+  .diagnostic-field-grid,.pattern-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .diagnostic-check-grid,.test-checklist { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cccr-calculator .diagnostic-field-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 480px) {
   .app-header { height: 64px; padding: 0 16px; }
@@ -188,6 +261,18 @@ footer p { margin: 0; }
   .result-hero strong { font-size: 34px; }
   .result-hero .navigator { width: 118px; height: 142px; flex-basis: 118px; margin-right: -18px; }
   footer { padding: 24px 18px; flex-direction: column; }
+  .diagnostic-shell { padding:8px 12px 56px; }
+  .diagnostic-progress { top:64px; }
+  .diagnostic-progress button { min-height:50px; font-size:9px; }
+  .diagnostic-progress button span { display:grid; margin:0 auto 2px; width:20px; height:20px; }
+  .diagnostic-panel { padding:20px 14px; }
+  .diagnostic-step-header { gap:9px; }
+  .diagnostic-field-grid,.pattern-grid,.diagnostic-check-grid,.test-checklist,.result-columns { grid-template-columns:1fr; }
+  .cccr-calculator .diagnostic-field-grid { grid-template-columns:1fr 1fr; }
+  .result-command { flex-direction:column; }
+  .result-command button { width:100%; }
+  .diagnostic-actions { flex-wrap:wrap; }
+  .diagnostic-actions button { flex:1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

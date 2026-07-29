@@ -1,32 +1,10 @@
-"use client";
-
-import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { HeroSection } from "@/components/HeroSection";
-import { CalciumInputPanel } from "@/components/CalciumInputPanel";
-import { SymptomChecklist } from "@/components/SymptomChecklist";
-import { ResultSummary } from "@/components/ResultSummary";
-import { InitialManagement } from "@/components/InitialManagement";
-import { RecommendedTests } from "@/components/RecommendedTests";
 import { ClinicalPearls } from "@/components/ClinicalPearls";
 import { Disclaimer } from "@/components/Disclaimer";
-import { assessCalcium } from "@/lib/assessment";
-import type { FormState } from "@/lib/types";
-
-const emptyForm: FormState = {
-  totalCalcium: "",
-  albumin: "",
-  ionizedCalcium: "",
-  egfr: "",
-  creatinine: "",
-  findings: [],
-  backgrounds: [],
-};
+import { DifferentialNavigator } from "@/components/DifferentialNavigator";
 
 export default function Home() {
-  const [form, setForm] = useState<FormState>(emptyForm);
-  const assessment = useMemo(() => assessCalcium(form), [form]);
-
   return (
     <>
       <AppHeader />
@@ -46,21 +24,7 @@ export default function Home() {
           <div><span>STEP 3</span><strong>初期対応</strong><small>緊急度・対応・次の検査</small></div>
         </section>
 
-        <div className="workspace">
-          <div className="input-column">
-            <CalciumInputPanel form={form} onChange={setForm} />
-            <SymptomChecklist form={form} onChange={setForm} />
-            <button className="reset-button" type="button" onClick={() => setForm(emptyForm)}>
-              入力をリセット
-            </button>
-          </div>
-          <ResultSummary assessment={assessment} form={form} />
-        </div>
-
-        <div className="next-actions">
-          <InitialManagement assessment={assessment} />
-          <RecommendedTests assessment={assessment} />
-        </div>
+        <DifferentialNavigator />
         <ClinicalPearls />
         <Disclaimer />
       </main>
