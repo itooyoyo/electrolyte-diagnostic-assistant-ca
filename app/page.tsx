@@ -3,6 +3,7 @@ import { HeroSection } from "@/components/HeroSection";
 import { ClinicalPearls } from "@/components/ClinicalPearls";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DifferentialNavigator } from "@/components/DifferentialNavigator";
+import { TreatmentGuide } from "@/components/treatment/TreatmentGuide";
 
 export default function Home() {
   return (
@@ -19,12 +20,13 @@ export default function Home() {
         </section>
 
         <section className="series-flow" aria-label="評価の3ステップ">
-          <div><span>STEP 1</span><strong>数値を確認</strong><small>総Ca・Alb・イオン化Ca</small></div>
-          <div><span>STEP 2</span><strong>Red Flag</strong><small>症状・心電図・循環</small></div>
-          <div><span>STEP 3</span><strong>初期対応</strong><small>緊急度・対応・次の検査</small></div>
+          <a href="#step1"><span>01</span><strong>Initial Assessment</strong><small>数値・Red Flag・初期対応</small></a>
+          <a href="#step1"><span>02</span><strong>Differential Navigator</strong><small>PTH分岐・原因鑑別</small></a>
+          <a href="#treatment-guide"><span>03</span><strong>Treatment Guide</strong><small>高Ca・低Ca治療支援</small></a>
         </section>
 
         <DifferentialNavigator />
+        <TreatmentGuide />
         <ClinicalPearls />
         <Disclaimer />
       </main>

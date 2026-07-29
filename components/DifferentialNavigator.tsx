@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { sharedClinicalPearls } from "@/data/differentialDiagnoses";
 import { assessDifferential } from "@/lib/differentialLogic";
 import type {
@@ -119,6 +119,9 @@ export function DifferentialNavigator() {
   const [input, setInput] = useState<DifferentialInput>(emptyDifferentialInput);
   const [copied, setCopied] = useState(false);
   const assessment = useMemo(() => assessDifferential(input), [input]);
+  useEffect(() => {
+    window.localStorage.setItem("calcium-differential-input", JSON.stringify(input));
+  }, [input]);
   const update = <K extends keyof DifferentialInput>(key: K, value: DifferentialInput[K]) => setInput((current) => ({ ...current, [key]: value }));
   const toggle = (id: string) => update("findings", input.findings.includes(id) ? input.findings.filter((item) => item !== id) : [...input.findings, id]);
   const canContinue = assessment.ready;
