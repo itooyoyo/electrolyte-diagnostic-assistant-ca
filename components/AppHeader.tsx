@@ -8,6 +8,7 @@ export function AppHeader() {
       <nav className="header-nav" aria-label="ページ内ナビゲーション">
         <a href="#about">About</a>
         <a href="#step1">Start</a>
+        <a href="#clinical-workflow">Workflow</a>
         <a href="#disclaimer">ご利用前に</a>
       </nav>
     </header>

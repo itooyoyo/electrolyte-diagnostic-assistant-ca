@@ -4,6 +4,7 @@ import { ClinicalPearls } from "@/components/ClinicalPearls";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DifferentialNavigator } from "@/components/DifferentialNavigator";
 import { TreatmentGuide } from "@/components/treatment/TreatmentGuide";
+import { ClinicalWorkflow } from "@/components/workflow/ClinicalWorkflow";
 
 export default function Home() {
   return (
@@ -23,8 +24,10 @@ export default function Home() {
           <a href="#step1"><span>01</span><strong>Initial Assessment</strong><small>数値・Red Flag・初期対応</small></a>
           <a href="#step1"><span>02</span><strong>Differential Navigator</strong><small>PTH分岐・原因鑑別</small></a>
           <a href="#treatment-guide"><span>03</span><strong>Treatment Guide</strong><small>高Ca・低Ca治療支援</small></a>
+          <a href="#clinical-workflow"><span>04</span><strong>Clinical Workflow</strong><small>評価から紹介まで8 Step</small></a>
         </section>
 
+        <ClinicalWorkflow />
         <DifferentialNavigator />
         <TreatmentGuide />
         <ClinicalPearls />
