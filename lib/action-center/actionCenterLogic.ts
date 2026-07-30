@@ -60,8 +60,24 @@ export function buildDiagnosticCards(input: ActionCenterInput): DiagnosticCard[]
   const caText = ca === undefined ? "" : `補正Ca ${ca.toFixed(1)} mg/dL（${assessment.status === "high" ? "高値" : "低値"}）`;
   const findings = new Set(d.findings);
   const contexts = new Set(input.contexts);
+  const symptoms = new Set(input.symptoms);
   const cards: DiagnosticCard[] = [];
-  const add = (card: DiagnosticCard) => { if (!cards.some((item) => item.id === card.id)) cards.push({ ...card, supports: uniqueText(card.supports), contradictions: uniqueText(card.contradictions), nextChecks: uniqueText(card.nextChecks) }); };
+  const hyperRenalSymptoms = ["polyuria", "thirst", "dehydration"].filter((id) => symptoms.has(id));
+  const lowNeuromuscularSymptoms = ["perioralNumbness", "distalNumbness", "tetany", "carpopedalSpasm"].filter((id) => symptoms.has(id));
+  const symptomSupport = assessment.status === "high" && hyperRenalSymptoms.length
+    ? "多尿・口渇・脱水（高Caによる尿濃縮障害を支持）"
+    : assessment.status === "low" && lowNeuromuscularSymptoms.length
+      ? "しびれ・テタニー等（症候性低Caを支持）" : "";
+  const symptomReason = assessment.status === "high" && hyperRenalSymptoms.length >= 2
+    ? " 多尿・口渇・脱水は高Caによる尿濃縮障害と整合します。"
+    : assessment.status === "low" && lowNeuromuscularSymptoms.length
+      ? " しびれ・テタニー等の神経筋症状は症候性低Caを支持します。" : "";
+  const add = (card: DiagnosticCard) => {
+    if (!cards.some((item) => item.id === card.id)) cards.push({
+      ...card, reason: `${card.reason}${symptomReason}`, supports: uniqueText([...card.supports, symptomSupport]),
+      contradictions: uniqueText(card.contradictions), nextChecks: uniqueText(card.nextChecks),
+    });
+  };
   const pthNonSuppressed = d.pth === "high" || d.pth === "inappropriatelyNormal";
   const pthLow = d.pth === "low" || d.pth === "suppressed" || d.pth === "inappropriatelyNormal";
   const lowMg = d.magnesiumPattern === "low" || Number(d.magnesium) > 0 && Number(d.magnesium) <= 1.2;
@@ -89,17 +105,17 @@ export function buildDiagnosticCards(input: ActionCenterInput): DiagnosticCard[]
   });
   if (assessment.status === "high" && d.pth === "suppressed" && d.pthrp === "high") add({
     id: "pthrp", name: "PTHrP関連悪性腫瘍性高Ca血症", tier: "primary", priority: "high",
-    reason: `PTHが抑制され、PTHrPが高値${findings.has("weightLoss") ? "で体重減少を伴う" : ""}ため、悪性腫瘍関連高Ca血症を優先して考えます。`,
-    supports: [caText, input.pthValue ? numericSupport("PTH", input.pthValue, "pg/mL", "抑制") : "PTH抑制", "PTHrP高値", findings.has("weightLoss") ? "体重減少" : "", contexts.has("dehydration") ? "脱水" : "", numericSupport("Cr", d.creatinine, "mg/dL", Number(d.creatinine) >= 1.5 ? "腎機能悪化" : "")],
+    reason: `PTHが抑制され、PTHrPが高値${findings.has("weightLoss") || symptoms.has("weightLoss") ? "で体重減少を伴う" : ""}ため、悪性腫瘍関連高Ca血症を優先して考えます。`,
+    supports: [caText, input.pthValue ? numericSupport("PTH", input.pthValue, "pg/mL", "抑制") : "PTH抑制", "PTHrP高値", findings.has("weightLoss") || symptoms.has("weightLoss") ? "体重減少" : "", contexts.has("dehydration") || symptoms.has("dehydration") ? "脱水" : "", numericSupport("Cr", d.creatinine, "mg/dL", Number(d.creatinine) >= 1.5 ? "腎機能悪化" : "")],
     contradictions: [], missing: missing({ tests: ["CBC・LDH・ALP", "胸腹部画像"], history: ["悪性腫瘍歴・全身症状"], medications: [], examination: ["リンパ節・原発巣を示唆する所見"], course: ["Ca推移"] }),
     nextChecks: ["悪性腫瘍検索", "Ca・P・Mg・腎機能", "腫瘍関連診療科への早期相談"],
     caution: "PTHrP単独で原発癌を断定しません。",
   });
-  const myeloma = assessment.status === "high" && d.pth === "suppressed" && (findings.has("anemia") || Number(input.hemoglobin) > 0 && Number(input.hemoglobin) < 10) && (findings.has("bonePain") || contexts.has("proteinuria") || d.totalProteinPattern === "high" || d.agRatioPattern === "low");
+  const myeloma = assessment.status === "high" && d.pth === "suppressed" && (findings.has("anemia") || Number(input.hemoglobin) > 0 && Number(input.hemoglobin) < 10) && (findings.has("bonePain") || symptoms.has("bonePain") || contexts.has("proteinuria") || d.totalProteinPattern === "high" || d.agRatioPattern === "low");
   if (myeloma) add({
     id: "myeloma", name: "多発性骨髄腫", tier: cards.length ? "exclude" : "primary", priority: "high",
-    reason: `高Ca${input.hemoglobin || findings.has("anemia") ? "、貧血" : ""}${Number(d.creatinine) >= 1.5 ? "、腎障害" : ""}${findings.has("bonePain") ? "、骨痛" : ""}${d.totalProteinPattern === "high" || d.agRatioPattern === "low" ? "、異常蛋白所見" : ""}が組み合わさるため、多発性骨髄腫を早期に除外する必要があります。`,
-    supports: [caText, numericSupport("Hb", input.hemoglobin, "g/dL", Number(input.hemoglobin) < 10 ? "低値" : ""), findings.has("anemia") && !input.hemoglobin ? "貧血" : "", numericSupport("Cr", d.creatinine, "mg/dL", Number(d.creatinine) >= 1.5 ? "腎障害" : ""), findings.has("bonePain") ? "骨痛" : "", numericSupport("総蛋白", d.totalProtein, "g/dL", d.totalProteinPattern === "high" ? "高値" : ""), d.agRatioPattern === "low" ? `A/G比${input.agRatio ? ` ${input.agRatio}` : ""}（低値）` : "", contexts.has("proteinuria") ? "蛋白尿" : ""],
+    reason: `高Ca${input.hemoglobin || findings.has("anemia") ? "、貧血" : ""}${Number(d.creatinine) >= 1.5 ? "、腎障害" : ""}${findings.has("bonePain") || symptoms.has("bonePain") ? "、骨痛" : ""}${d.totalProteinPattern === "high" || d.agRatioPattern === "low" ? "、異常蛋白所見" : ""}が組み合わさるため、多発性骨髄腫を早期に除外する必要があります。`,
+    supports: [caText, numericSupport("Hb", input.hemoglobin, "g/dL", Number(input.hemoglobin) < 10 ? "低値" : ""), findings.has("anemia") && !input.hemoglobin ? "貧血" : "", numericSupport("Cr", d.creatinine, "mg/dL", Number(d.creatinine) >= 1.5 ? "腎障害" : ""), findings.has("bonePain") || symptoms.has("bonePain") ? "骨痛" : "", numericSupport("総蛋白", d.totalProtein, "g/dL", d.totalProteinPattern === "high" ? "高値" : ""), d.agRatioPattern === "low" ? `A/G比${input.agRatio ? ` ${input.agRatio}` : ""}（低値）` : "", contexts.has("proteinuria") ? "蛋白尿" : ""],
     contradictions: d.pth === "high" ? ["PTH高値は骨髄腫単独によるPTH非依存性高Caと整合せず、併存病態を再評価します。"] : [],
     missing: missing({ tests: ["血清免疫固定", "血清遊離軽鎖・κ/λ比", "定量免疫グロブリン", "尿蛋白電気泳動・尿免疫固定"], history: [], medications: [], examination: ["骨病変画像"], course: [] }),
     nextChecks: ["SPEP＋血清免疫固定＋血清遊離軽鎖", "尿蛋白電気泳動・尿免疫固定", "骨病変画像", "血液内科相談"],
@@ -222,7 +238,7 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
   const findings = new Set(d.findings);
   const severeHyper = ca !== undefined && ca >= 14;
   const severeHypo = ca !== undefined && ca < 7;
-  const symptomaticHypo = symptoms.has("tetany") || symptoms.has("seizure") || symptoms.has("qtLong") || symptoms.has("laryngospasm");
+  const symptomaticHypo = symptoms.has("tetany") || symptoms.has("seizure") || symptoms.has("qtLong") || symptoms.has("laryngospasm") || symptoms.has("carpopedalSpasm");
   const redFlagReasons = [
     ...(ca !== undefined && ca >= 16 ? ["補正Ca 16 mg/dL以上"] : []),
     ...(severeHypo ? ["補正Ca 7 mg/dL未満"] : []),
@@ -231,6 +247,13 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     ...(symptoms.has("qtLong") ? ["QT延長"] : []),
     ...(symptoms.has("tetany") ? ["テタニー"] : []),
     ...(symptoms.has("oliguria") ? ["乏尿"] : []),
+    ...(symptoms.has("severeArrhythmia") ? ["重篤な不整脈"] : []),
+    ...(symptoms.has("shock") ? ["循環不全"] : []),
+    ...(symptoms.has("hypotension") ? ["低血圧"] : []),
+    ...(symptoms.has("laryngospasm") ? ["喉頭痙攣"] : []),
+    ...(symptoms.has("respiratoryDistress") ? ["呼吸障害"] : []),
+    ...(symptoms.has("oliguriaAnuria") ? ["乏尿／無尿"] : []),
+    ...(symptoms.has("rapidWorsening") ? ["急速な症状悪化"] : []),
   ];
   const redFlag = redFlagReasons.length > 0;
   const urgency: ActionUrgency = redFlag ? "emergency" : severeHyper || (ca !== undefined && ca <= 7.5) ? "high" : ca === undefined ? "pending" : "medium";
@@ -255,6 +278,13 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     action("ca-p-mg-cr", "Ca・P・Mg・Cr再確認", urgency, "requiredTest"),
     action("calcitonin", "カルシトニンを検討", urgency, "emergencyTreatment"),
     action("antiresorptive", "骨吸収抑制薬を検討", urgency, "emergencyTreatment", "腎機能・歯科所見・VitD・Ca/P/Mgを確認"),
+  );
+  const hyperVolumeSymptoms = symptoms.has("polyuria") || symptoms.has("thirst") || symptoms.has("dehydration");
+  if (!severeHyper && ca !== undefined && ca >= 12 && hyperVolumeSymptoms) add(
+    action("volume", "体液状態評価", "high", "assessment"),
+    action("hydration-plan", "脱水・心腎機能に応じた補液または経口水分を検討", "high", "emergencyTreatment"),
+    action("urine-output", "尿量監視", "medium", "monitoring"),
+    action("ca-p-mg-cr", "Ca・P・Mg・Cr再確認", "medium", "requiredTest"),
   );
   if (symptomaticHypo || severeHypo) add(
     action("ecg-monitor", "心電図モニター", urgency, "safety"),

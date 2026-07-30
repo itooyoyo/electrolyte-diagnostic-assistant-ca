@@ -745,6 +745,41 @@ footer p { margin: 0; }
 .case-symptoms legend { width:100%; margin-bottom:.35rem; color:#b9dce3; font-size:.83rem; font-weight:900; }
 .case-symptoms button { min-height:42px; border:1px solid #527985; border-radius:999px; padding:.5rem .8rem; color:#e8f8fb; background:#133b46; cursor:pointer; }
 .case-symptoms button.selected { border-color:#f3a348; color:white; background:#7e4715; font-weight:900; }
+.symptom-selector { margin-top:1rem; border:1px solid #315c68; border-radius:16px; padding:1rem; background:#0a2730; }
+.symptom-selector-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; }
+.symptom-selector-head h3 { margin:0; }
+.symptom-selector button, .symptom-confirm button { min-height:40px; border:1px solid #527985; border-radius:999px; padding:.45rem .72rem; color:#e8f8fb; background:#133b46; cursor:pointer; }
+.symptom-selector button.selected { border-color:#f3a348; color:white; background:#7e4715; font-weight:900; }
+.selected-symptoms { margin:.8rem 0; border-left:3px solid #46c5d8; padding:.55rem .7rem; color:#dff8fc; background:#103640; overflow-wrap:anywhere; }
+.common-red-flags { margin-top:.8rem; border:1px solid rgba(255,126,111,.42); border-radius:13px; padding:.8rem; background:rgba(91,28,28,.28); }
+.common-red-flags h4, .symptom-category-list h4 { margin:0 0 .55rem; color:#ffd7d1; font-size:.84rem; }
+.symptom-chip-grid { display:flex; flex-wrap:wrap; gap:.4rem; }
+.symptom-accordion { margin-top:.75rem; border:1px solid #315c68; border-radius:13px; background:#102f38; }
+.symptom-accordion > summary { cursor:pointer; padding:.85rem; color:#dff8fc; font-weight:900; }
+.symptom-accordion.hyper > summary { color:#ffd8a8; }
+.symptom-accordion.hypo > summary { color:#afe8ff; }
+.symptom-category-list { display:grid; gap:.8rem; padding:0 .8rem .8rem; }
+.symptom-category-list section { border-top:1px solid rgba(127,190,203,.18); padding-top:.7rem; }
+.symptom-category-list h4 { color:#b9dce3; }
+.symptom-pearl { margin:.2rem .8rem .8rem; border-left:3px solid #4eb7ca; padding:.65rem .8rem; color:#d9eef2; background:#0a2730; }
+.symptom-pearl p { margin:.3rem 0 0; }
+.finding-howto { display:grid; gap:.45rem; margin:.2rem .8rem .8rem; }
+.finding-howto details { border:1px solid #315c68; border-radius:10px; padding:.6rem .7rem; background:#0b252d; }
+.finding-howto summary { cursor:pointer; color:#aee7f1; font-weight:800; }
+.finding-howto p { margin:.55rem 0 0; color:#d8ebef; }
+.symptom-confirm { margin:.7rem 0; border:1px solid #a86d31; border-radius:12px; padding:.7rem; background:#4b3516; }
+.symptom-confirm p { margin:0 0 .55rem; color:#ffe5ba; }
+.symptom-confirm button { margin-right:.4rem; }
+.calcium-discordance { border-left:3px solid #f3a348; padding:.6rem .75rem; color:#ffe4bd; background:#4b3516; }
+.correction-formula-note { margin-top:1rem; border:1px solid #315c68; border-radius:12px; padding:.7rem .85rem; color:#d8edf1; background:#0a2730; }
+.correction-formula-note summary { cursor:pointer; color:#9fdfeb; font-weight:900; }
+.correction-formula-note p { margin:.55rem 0 0; }
+.case-input-card .input-warning { margin:.35rem 0 0; border:1px solid #a86d31; border-radius:9px; padding:.45rem .55rem; color:#ffe4bd; background:#4b3516; font-size:.76rem; }
+.case-input-card .input-warning.error { border-color:#d9695c; background:#512526; }
+.case-input-card .input-warning summary { cursor:pointer; font-weight:900; }
+.case-input-card .input-warning p { margin:.45rem 0 0; color:#fff0d7; line-height:1.5; }
+.validation-summary { margin-bottom:1rem; border:1px solid #a86d31; border-radius:12px; padding:.75rem .9rem; color:#ffe4bd; background:#4b3516; }
+.validation-summary p { margin:.3rem 0 0; }
 .detail-input-toggle, .show-more-diagnoses, .treatment-expand-toggle { margin-top:1rem; border:1px solid #50a8bb; border-radius:999px; padding:.65rem 1rem; color:#e5f8fb; background:#0d5363; font-weight:900; cursor:pointer; }
 .case-detail-panel { margin-top:1rem; border-top:1px solid #315c68; padding-top:1rem; }
 .differential-results { color:#153d47; }
@@ -815,6 +850,10 @@ footer p { margin: 0; }
   .unified-clinical-flow { padding:0 .75rem; }
   .clinical-section-nav { margin-inline:-.25rem; }
   .case-input-card { padding:.9rem; border-radius:15px; }
+  .symptom-selector { padding:.75rem; }
+  .symptom-chip-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .symptom-selector button { width:100%; min-width:0; padding:.48rem .35rem; font-size:.8rem; overflow-wrap:anywhere; }
+  .symptom-selector-head button { width:auto; }
   .case-basic-grid { gap:.55rem; }
   .case-basic-grid input, .case-basic-grid select { height:40px; padding:.45rem .5rem; }
   .diagnostic-card > header, .diagnostic-card > section, .diagnostic-card > details { padding:.8rem; }

@@ -9,5 +9,7 @@ const pearls = [
   "低Caの原因診断ではP、Mg、PTH、腎機能が重要",
 ];
 export function ClinicalPearls() {
-  return <section className="section pearls"><p className="eyebrow">CLINICAL PEARL</p><h2>評価の前に押さえるポイント</h2><div className="pearl-grid">{pearls.map((pearl, i) => <p key={pearl}><span>{String(i + 1).padStart(2, "0")}</span>{pearl}</p>)}</div></section>;
+  return <section className="section pearls"><p className="eyebrow">CLINICAL PEARL</p><h2>評価の前に押さえるポイント</h2><div className="pearl-grid">{pearls.map((pearl, i) => <p key={pearl}><span>{String(i + 1).padStart(2, "0")}</span>{pearl}</p>)}</div>
+    <details className="clinical-pearl-details"><summary>詳細な心電図Pearl：Q-aTc</summary><p>通常のQT短縮が明瞭でない高Caでは、QRS開始からT波頂点までの補正時間であるQ-aTcが参考となる場合があります。</p><p>古い小規模な後ろ向き観察研究ではQ-aTc 270 ms以下が高Caと関連しましたが、標準的な単独診断基準ではありません。他のQT短縮要因を除外し、血清Ca・イオン化Caを確認してください。</p></details>
+  </section>;
 }

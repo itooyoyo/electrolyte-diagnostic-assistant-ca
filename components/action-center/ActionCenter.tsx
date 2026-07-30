@@ -7,12 +7,30 @@ import {
 } from "@/lib/action-center/actionCenterLogic";
 import type { ActionCenterInput, DiagnosticCard } from "@/lib/action-center/types";
 import type { DifferentialInput, LabPattern, PthInterpretation } from "@/lib/differentialTypes";
+import { validateCalciumInputs, type CalciumInputWarning } from "@/lib/calciumInputValidation";
+import { getSymptomPanelState, toggleCalciumSymptomSelection } from "@/lib/calciumSymptomLogic";
+import { assessDifferential } from "@/lib/differentialLogic";
+import { commonRedFlags, hypercalcemiaSymptomGroups, hypocalcemiaSymptomGroups, symptomLabelMap, type SymptomGroup } from "@/data/calciumSymptoms";
 
 const urgencyClass = { emergency: "emergency", high: "high", medium: "medium", low: "low", pending: "pending" };
 const priorityLabel = { high: "優先度：高", medium: "優先度：中", low: "優先度：低", pending: "判定保留" };
 const tierLabel = { primary: "優先して考える病態", exclude: "次に除外すべき病態", needsData: "追加情報が必要な病態" };
 const patterns: [LabPattern, string][] = [["unmeasured", "未測定"], ["low", "低値"], ["normal", "正常"], ["high", "高値"]];
 const missingGroups = [["tests", "検査"], ["history", "病歴"], ["medications", "薬剤"], ["examination", "身体所見"], ["course", "経過"]] as const;
+const linkedFindings = new Set(["weightLoss", "bonePain", "pathologicFracture", "poorAppetite"]);
+
+function InputWarning({ warning }: { warning?: CalciumInputWarning }) {
+  if (!warning) return null;
+  return <details className={`input-warning ${warning.severity}`}>
+    <summary>{warning.short}</summary><p>{warning.detail}</p>
+  </details>;
+}
+
+function SymptomGroups({ groups, selected, onSelect }: { groups: SymptomGroup[]; selected: string[]; onSelect: (id: string) => void }) {
+  return <div className="symptom-category-list">{groups.map((group) =>
+    <section key={group.title}><h4>{group.title}</h4><div className="symptom-chip-grid">{group.items.map((item) =>
+      <button type="button" key={item.id} className={selected.includes(item.id) ? "selected" : ""} onClick={() => onSelect(item.id)} aria-pressed={selected.includes(item.id)}>{item.label}</button>)}</div></section>)}</div>;
+}
 
 function DiagnosticResultCard({ card }: { card: DiagnosticCard }) {
   return <article className={`diagnostic-card priority-${card.priority}`}>
@@ -36,18 +54,51 @@ export function ActionCenter() {
   const [showAllDiagnoses, setShowAllDiagnoses] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [copied, setCopied] = useState("");
+  const [confirmNoSymptoms, setConfirmNoSymptoms] = useState(false);
+  const [panelPreference, setPanelPreference] = useState<{ mode: string; hyper: boolean; hypo: boolean } | null>(null);
   const result = useMemo(() => buildActionCenter(input), [input]);
+  const validationWarnings = useMemo(() => validateCalciumInputs(input.differential, input), [input]);
+  const assessment = useMemo(() => assessDifferential(input.differential), [input.differential]);
+  const panelMode = validationWarnings.some((warning) => warning.field === "calciumConsistency") ? "discordant" : assessment.status ?? "pending";
+  const defaults = getSymptomPanelState(
+    panelMode === "discordant" ? assessment.status ?? "pending" : panelMode,
+    panelMode === "discordant",
+  );
+  const defaultHyperOpen = defaults.hyperOpen;
+  const defaultHypoOpen = defaults.hypoOpen;
+  const hyperOpen = panelPreference?.mode === panelMode ? panelPreference.hyper : defaultHyperOpen;
+  const hypoOpen = panelPreference?.mode === panelMode ? panelPreference.hypo : defaultHypoOpen;
+  const selectedSymptoms = input.symptoms.filter((id) => id !== "noSymptoms").map((id) => symptomLabelMap.get(id) ?? id);
+  const warningFor = (field: CalciumInputWarning["field"]) => validationWarnings.find((warning) => warning.field === field);
   const update = <K extends keyof DifferentialInput>(key: K, value: DifferentialInput[K]) =>
     setInput((current) => ({ ...current, differential: { ...current.differential, [key]: value } }));
   const updateExtra = (key: "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay", value: string) => setInput((current) => ({ ...current, [key]: value }));
-  const toggle = (key: "symptoms" | "contexts", id: string) => setInput((current) => {
-    if (key === "symptoms") {
-      const next = current.symptoms.includes(id) ? current.symptoms.filter((item) => item !== id)
-        : id === "noSymptoms" ? ["noSymptoms"] : [...current.symptoms.filter((item) => item !== "noSymptoms"), id];
-      return { ...current, symptoms: next };
+  const toggle = (key: "symptoms" | "contexts", id: string) => setInput((current) => ({
+    ...current, [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id],
+  }));
+  const toggleSymptom = (id: string) => {
+    const preview = toggleCalciumSymptomSelection(input.symptoms, id);
+    if (preview.needsConfirmation) {
+      setConfirmNoSymptoms(true);
+      return;
     }
-    return { ...current, contexts: current.contexts.includes(id) ? current.contexts.filter((item) => item !== id) : [...current.contexts, id] };
-  });
+    setConfirmNoSymptoms(false);
+    setInput((current) => {
+      const selected = current.symptoms.includes(id);
+      const symptoms = toggleCalciumSymptomSelection(current.symptoms, id).symptoms;
+      const findings = linkedFindings.has(id)
+        ? selected ? current.differential.findings.filter((item) => item !== id) : [...current.differential.findings.filter((item) => item !== id), id]
+        : current.differential.findings;
+      const contexts = id === "dehydration"
+        ? selected ? current.contexts.filter((item) => item !== id) : [...current.contexts.filter((item) => item !== id), id]
+        : current.contexts;
+      return { ...current, symptoms, contexts, differential: { ...current.differential, findings } };
+    });
+  };
+  const confirmSymptomFree = () => {
+    setInput((current) => ({ ...current, symptoms: ["noSymptoms"], contexts: current.contexts.filter((item) => item !== "dehydration"), differential: { ...current.differential, findings: current.differential.findings.filter((item) => !linkedFindings.has(item)) } }));
+    setConfirmNoSymptoms(false);
+  };
   const toggleFinding = (id: string) => update("findings", input.differential.findings.includes(id)
     ? input.differential.findings.filter((item) => item !== id) : [...input.differential.findings, id]);
   const toggleComplete = (id: string) => setInput((current) => ({
@@ -60,7 +111,7 @@ export function ActionCenter() {
     window.setTimeout(() => setCopied(""), 1600);
   };
   const reset = () => {
-    setInput(createEmptyActionCenterInput()); setCopied(""); setDetailsOpen(false); setShowAllDiagnoses(false); setActionsOpen(false);
+    setInput(createEmptyActionCenterInput()); setCopied(""); setDetailsOpen(false); setShowAllDiagnoses(false); setActionsOpen(false); setConfirmNoSymptoms(false); setPanelPreference(null);
   };
   const print = () => {
     document.body.dataset.printTarget = "action-center"; window.print();
@@ -80,26 +131,40 @@ export function ActionCenter() {
         <h3>基本入力</h3>
         <div className="case-basic-grid">
           {([["totalCalcium", "総Ca", "mg/dL"], ["albumin", "Alb", "g/dL"], ["ionizedCalcium", "イオン化Ca", "mmol/L"], ["phosphorus", "P", "mg/dL"], ["magnesium", "Mg", "mg/dL"], ["creatinine", "Cr", "mg/dL"], ["egfr", "eGFR", "mL/min/1.73m²"]] as [keyof DifferentialInput, string, string][]).map(([key, label, unit]) =>
-            <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={`${label} ${unit}`} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)} /></label>)}
+            <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={`${label} ${unit}`} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)} /><InputWarning warning={warningFor(key as CalciumInputWarning["field"])} /></label>)}
           <label><span>PTH<small>病態分類</small></span><select name="action-pth" aria-label="PTH" value={input.differential.pth} onChange={(e) => update("pth", e.target.value as PthInterpretation)}><option value="unmeasured">未測定</option><option value="suppressed">抑制</option><option value="low">低値</option><option value="inappropriatelyNormal">不適切正常</option><option value="high">高値</option></select></label>
         </div>
-        <fieldset className="case-symptoms"><legend>症状・Red Flag</legend>
-          {[["noSymptoms","症状なし"],["consciousness","意識障害"],["perioralNumbness","口周囲しびれ"],["tetany","テタニー"],["seizure","けいれん"],["qtLong","QT延長"],["oliguria","乏尿"]].map(([id,label]) => <button type="button" key={id} className={input.symptoms.includes(id) ? "selected" : ""} onClick={() => toggle("symptoms", id)} aria-pressed={input.symptoms.includes(id)}>{label}</button>)}
-        </fieldset>
+        <section className="symptom-selector" aria-labelledby="symptom-selector-title">
+          <div className="symptom-selector-head"><h3 id="symptom-selector-title">症状・Red Flag</h3><button type="button" className={input.symptoms.includes("noSymptoms") ? "selected" : ""} onClick={() => toggleSymptom("noSymptoms")} aria-pressed={input.symptoms.includes("noSymptoms")}>症状なし</button></div>
+          {confirmNoSymptoms && <div className="symptom-confirm" role="alert"><p>選択中の症状を解除して「症状なし」にしますか？</p><button type="button" onClick={confirmSymptomFree}>症状を解除して選択</button><button type="button" onClick={() => setConfirmNoSymptoms(false)}>キャンセル</button></div>}
+          {selectedSymptoms.length > 0 && <p className="selected-symptoms"><strong>選択中：</strong>{selectedSymptoms.join("、")}</p>}
+          <div className="common-red-flags"><h4>共通Red Flag・重症所見</h4><div className="symptom-chip-grid">{commonRedFlags.map((item) => <button type="button" key={item.id} className={input.symptoms.includes(item.id) ? "selected" : ""} onClick={() => toggleSymptom(item.id)} aria-pressed={input.symptoms.includes(item.id)}>{item.label}</button>)}</div></div>
+          {panelMode === "discordant" && <p className="calcium-discordance">Ca指標が整合しないため、症状とイオン化Caを含めて再確認してください。</p>}
+          <details className="symptom-accordion hyper" open={hyperOpen} onToggle={(event) => setPanelPreference({ mode: panelMode, hyper: event.currentTarget.open, hypo: hypoOpen })}>
+            <summary>高Caでみられる症状・所見</summary><SymptomGroups groups={hypercalcemiaSymptomGroups} selected={input.symptoms} onSelect={toggleSymptom} />
+            <div className="symptom-pearl"><strong>高Caの心電図Pearl</strong><p>高CaではQT短縮を認めることがありますが、目立たない場合もあります。心電図所見のみで高Caを除外しないでください。</p></div>
+          </details>
+          <details className="symptom-accordion hypo" open={hypoOpen} onToggle={(event) => setPanelPreference({ mode: panelMode, hyper: hyperOpen, hypo: event.currentTarget.open })}>
+            <summary>低Caでみられる症状・所見</summary><SymptomGroups groups={hypocalcemiaSymptomGroups} selected={input.symptoms} onSelect={toggleSymptom} />
+            <div className="finding-howto"><details><summary>Chvostek徴候：所見の取り方</summary><p>耳前部付近の顔面神経走行部を軽く叩打した際に、同側の顔面筋収縮が誘発される所見です。陽性でも低Caに特異的ではなく、陰性でも低Caを除外できません。</p></details><details><summary>Trousseau徴候：所見の取り方</summary><p>上腕に血圧計カフを装着し、収縮期血圧を超える圧で約3分維持した際に、手関節・MCP関節の屈曲など助産婦手位が誘発される所見です。患者安全に配慮し、静脈路や上肢病変等がある場合は無理に行わず、単独で低Caを確定しません。</p></details></div>
+            <div className="symptom-pearl"><strong>低Caの心電図Pearl</strong><p>低CaではQT延長を認めることがあります。重症例では不整脈、心収縮力低下、心不全等に注意してください。</p></div>
+          </details>
+        </section>
+        <details className="correction-formula-note"><summary>補正Caの計算根拠と注意</summary><p>本アプリでは 総Ca + 0.8 × (4 − Alb) を参考式として使用します。</p><p>補正式は推定値です。Alb異常、酸塩基異常、重症患者、進行CKD、異常蛋白血症などではイオン化Caを優先してください。補正式には資料間・施設間で差異があります。</p></details>
         <button type="button" className="detail-input-toggle" onClick={() => setDetailsOpen(!detailsOpen)} aria-expanded={detailsOpen}>詳細入力 {detailsOpen ? "を閉じる" : "を開く"}</button>
         {detailsOpen && <div className="case-detail-panel">
           <div className="case-basic-grid">
             {([["alp", "ALP", "U/L"], ["totalProtein", "総蛋白", "g/dL"], ["ldhPattern", "LDH判定", ""], ["pthrp", "PTHrP", ""], ["vitaminD25", "25(OH)D", ""], ["vitaminD125", "1,25(OH)₂D", ""], ["phosphorusPattern", "P判定", ""], ["magnesiumPattern", "Mg判定", ""], ["alpPattern", "ALP判定", ""], ["totalProteinPattern", "総蛋白判定", ""], ["agRatioPattern", "A/G比判定", ""], ["urineCalciumPattern", "尿Ca判定", ""]] as [keyof DifferentialInput, string, string][]).map(([key, label, unit]) => {
               const isNumeric = ["alp", "totalProtein"].includes(key);
               return <label key={key}><span>{label}<small>{unit}</small></span>{isNumeric
-                ? <input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)} />
+                ? <><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)} /><InputWarning warning={warningFor(key as CalciumInputWarning["field"])} /></>
                 : <select name={`action-${key}`} aria-label={label} value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)}>{key === "urineCalciumPattern" && <option value="intermediate">中間域</option>}{patterns.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>}</label>;
             })}
-            {([["urineCalcium", "尿Ca", "mg/dL"], ["urineCreatinine", "尿Cr", "mg/dL"]] as [keyof DifferentialInput,string,string][]).map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key,e.target.value as never)} /></label>)}
-            {[["pthValue", "PTH実測値", "pg/mL"], ["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""], ["postoperativeDay", "術後日数", "日"]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay", e.target.value)} /></label>)}
+            {([["urineCalcium", "尿Ca", "mg/dL"], ["urineCreatinine", "尿Cr", "mg/dL"]] as [keyof DifferentialInput,string,string][]).map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key,e.target.value as never)} /><InputWarning warning={warningFor(key as CalciumInputWarning["field"])} /></label>)}
+            {[["pthValue", "PTH実測値", "pg/mL"], ["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""], ["postoperativeDay", "術後日数", "日"]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay", e.target.value)} />{["pthValue","hemoglobin","cccr"].includes(key) && <InputWarning warning={warningFor(key as CalciumInputWarning["field"])} />}</label>)}
           </div>
           <fieldset className="case-symptoms"><legend>病歴・薬剤・関連所見</legend>
-            {[["dehydration","脱水","context"],["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["bonePain","骨痛","finding"],["anemia","貧血","finding"],["weightLoss","体重減少","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["pathologicFracture","病的骨折","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["activeVitaminD","活性型VitD","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
+            {[["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["anemia","貧血","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["activeVitaminD","活性型VitD","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
               const selected = type === "context" ? input.contexts.includes(id) : input.differential.findings.includes(id);
               return <button type="button" key={id} className={selected ? "selected" : ""} onClick={() => type === "context" ? toggle("contexts", id) : toggleFinding(id)} aria-pressed={selected}>{label}</button>;
             })}
@@ -110,6 +175,7 @@ export function ActionCenter() {
 
     <section id="differential-diagnosis" className="differential-results" aria-labelledby="differential-title">
       <header><p className="eyebrow">DIFFERENTIAL DIAGNOSIS</p><h2 id="differential-title">鑑別診断</h2><p>入力された情報から、優先して考える病態、次に除外すべき病態、追加情報が必要な病態を整理します。確定診断ではありません。</p></header>
+      {validationWarnings.length > 0 && <aside className="validation-summary" role="status"><strong>入力値に確認が必要な項目があります</strong><p>{validationWarnings.map((warning) => warning.short).join("／")}</p></aside>}
       {visibleDiagnoses.length ? <div className="diagnostic-card-list">{visibleDiagnoses.map((card) => <DiagnosticResultCard key={card.id} card={card} />)}</div> : <p className="diagnostic-empty">総CaとAlbを入力すると、理由・支持所見・矛盾所見・不足情報を含む鑑別を表示します。</p>}
       {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
       <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button>{copied === "differential" && <span role="status">コピーしました</span>}</div>

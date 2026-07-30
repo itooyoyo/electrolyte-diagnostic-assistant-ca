@@ -1,5 +1,6 @@
 import { diagnoses } from "../data/differentialDiagnoses.ts";
 import { calculateCorrectedCalcium, classifyCalcium } from "./calcium.ts";
+import { hasBlockingCoreError, validateCalciumInputs } from "./calciumInputValidation.ts";
 import type {
   DifferentialAssessment,
   DifferentialInput,
@@ -23,20 +24,6 @@ export function calculateCccr(
 
 function number(value: string) {
   return value.trim() ? Number(value) : undefined;
-}
-
-function numericErrors(input: DifferentialInput) {
-  const ranges: Partial<Record<keyof DifferentialInput, [number, number]>> = {
-    totalCalcium: [2, 20], albumin: [0.5, 6], ionizedCalcium: [0.2, 3],
-    phosphorus: [0.1, 20], magnesium: [0.1, 10], creatinine: [0.1, 30],
-    egfr: [0, 200], alp: [1, 5000], totalProtein: [1, 15], glucose: [10, 1500], age: [18, 120],
-  };
-  return Object.entries(ranges).filter(([key, [min, max]]) => {
-    const value = input[key as keyof DifferentialInput];
-    if (typeof value !== "string" || !value.trim()) return false;
-    const parsed = Number(value);
-    return !Number.isFinite(parsed) || parsed < min || parsed > max;
-  }).map(([key]) => key);
 }
 
 function pthDependentHyper(input: DifferentialInput, priority: DifferentialItem[], tests: string[], interpretations: string[]) {
@@ -113,13 +100,14 @@ function lowCalcium(input: DifferentialInput, priority: DifferentialItem[], must
 }
 
 export function assessDifferential(input: DifferentialInput): DifferentialAssessment {
-  const invalid = numericErrors(input);
-  if (!input.totalCalcium.trim() || !input.albumin.trim() || invalid.length) {
+  const validationWarnings = validateCalciumInputs(input);
+  const blockingCoreError = hasBlockingCoreError(validationWarnings);
+  if (!input.totalCalcium.trim() || !input.albumin.trim() || blockingCoreError) {
     return {
-      ready: false, classification: invalid.length ? "入力値と単位を確認してください" : "総CaとAlbを入力してください",
+      ready: false, classification: blockingCoreError ? "総CaまたはAlbの値と単位を確認してください" : "総CaとAlbを入力してください",
       pathophysiology: "未評価", urgency: "routine", redFlags: [], priority: [], mustNotMiss: [],
       recommendedTests: [], interpretations: [], missingInformation: ["総Ca", "Alb"], ionizedCalciumRecommendations: [],
-      cautions: invalid.length ? [`範囲外または不正な入力：${invalid.join("、")}`] : [], specialistConsultation: [],
+      cautions: validationWarnings.map((warning) => warning.detail), specialistConsultation: [],
     };
   }
   const correctedCalcium = calculateCorrectedCalcium(Number(input.totalCalcium), Number(input.albumin));
@@ -129,7 +117,7 @@ export function assessDifferential(input: DifferentialInput): DifferentialAssess
   const tests: string[] = [];
   const interpretations: string[] = [];
   const redFlags: string[] = [];
-  const cautions: string[] = [];
+  const cautions: string[] = validationWarnings.map((warning) => warning.detail);
   const missing: string[] = [];
   const ionized: string[] = [];
   const emergencyIds: Record<string, string> = {
@@ -143,7 +131,8 @@ export function assessDifferential(input: DifferentialInput): DifferentialAssess
   if (Number(input.albumin) < 3.5) ionized.push("Alb異常");
   if (input.totalProteinPattern === "high") ionized.push("総蛋白高値／骨髄腫疑い");
   if (["criticalIllness", "acidBaseDisorder", "respiratoryAlkalosis", "discordantClinicalPicture", "massiveTransfusion"].some((id) => has(input, id))) ionized.push("重症・酸塩基異常・臨床像との不一致");
-  if (input.ionizedCalcium.trim()) interpretations.push("イオン化Caが入力されています。施設基準値・単位を確認し、総Ca／補正Caより優先して解釈してください。");
+  const ionizedError = validationWarnings.some((warning) => warning.field === "ionizedCalcium" && warning.severity === "error");
+  if (input.ionizedCalcium.trim() && !ionizedError) interpretations.push("イオン化Caが入力されています。施設基準値・単位と他のCa指標との整合性を確認し、妥当な値であれば総Ca／補正Caより優先して解釈してください。");
   if (number(input.creatinine) && number(input.egfr) && Number(input.creatinine) < 0.7 && Number(input.egfr) < 30) cautions.push("CrとeGFRの組合せが整合しない可能性があります。入力・単位・算出条件を確認してください。");
 
   let pathophysiology = status === "high" ? "高Ca血症" : status === "low" ? "低Ca血症" : "一般的な基準範囲内";
