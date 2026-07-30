@@ -41,11 +41,34 @@ export interface DiagnosticCard {
 export interface CauseTreatmentPlan {
   diagnosisId: string;
   diagnosisName: string;
+  treatmentPosition: string;
+  definitiveTreatment: string[];
+  medications: CauseMedicationCandidate[];
+  rationale: string[];
+  beforeTreatment: string[];
+  monitoring: string[];
+  goals: string[];
+  changeOrStop: string[];
+  specialistTransition: string[];
+  sources: string[];
   treatment: string[];
   additionalTests: string[];
   consultation: string[];
   followup: string[];
   caution: string;
+}
+
+export interface CauseMedicationCandidate {
+  id: string;
+  name: string;
+  role: string;
+  whenToConsider: string[];
+  referenceDose?: string[];
+  before: string[];
+  monitoring: string[];
+  changeOrStop: string[];
+  cautions: string[];
+  source: string;
 }
 
 export interface ClinicalAction {

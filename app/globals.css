@@ -821,11 +821,23 @@ footer p { margin: 0; }
 .cause-treatment-section > header p { color:#b9d6dc; }
 .cause-plan-list { display:grid; gap:1rem; }
 .cause-plan-card { border:1px solid #315c68; border-radius:17px; padding:1rem; color:#eaf9fc; background:linear-gradient(145deg,#0c303a,#102932); }
-.cause-plan-card h3 { margin:0 0 .8rem; color:white; }
-.cause-plan-card > div { display:grid; grid-template-columns:repeat(2,1fr); gap:.7rem; }
+.cause-plan-card > header { margin-bottom:.8rem; }
+.cause-plan-card h3 { margin:0 0 .45rem; color:white; }
+.cause-plan-card > header p { margin:0; color:#b8d8de; line-height:1.65; }
+.cause-plan-card .cause-plan-core { display:grid; grid-template-columns:repeat(2,1fr); gap:.7rem; }
 .cause-plan-card section { border:1px solid rgba(132,195,208,.2); border-radius:10px; padding:.75rem; background:rgba(255,255,255,.035); }
 .cause-plan-card section p { margin:.35rem 0; color:#d4e9ed; }
 .cause-plan-card .diagnostic-caution { color:#ffe2af; background:#4b3516; }
+.cause-plan-details,.medication-pathway { margin-top:.8rem; border:1px solid rgba(103,220,238,.3); border-radius:12px; background:rgba(2,19,26,.5); overflow:hidden; }
+.cause-plan-details > summary,.medication-pathway > summary { cursor:pointer; padding:.8rem; color:#dffbff; font-weight:800; }
+.medication-pathway > summary { display:flex; flex-direction:column; gap:.25rem; color:#7cecff; }
+.medication-pathway > summary small { color:#b9d4da; font-weight:500; line-height:1.5; }
+.cause-plan-detail-grid,.medication-pathway-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; padding:.75rem; border-top:1px solid rgba(103,220,238,.2); }
+.cause-plan-card .dose-reference { border-color:#3b9eb2; background:rgba(21,105,122,.18); }
+.cause-plan-card .medication-cautions { border-color:#8c6130; background:rgba(92,57,20,.22); }
+.specialist-consult { margin-top:.8rem; padding:.8rem; border-left:3px solid #55d9e9; background:rgba(13,82,95,.25); border-radius:8px; }
+.specialist-consult p { margin:.35rem 0; color:#d9f2f5; }
+.source-label { margin:.7rem 0 0; color:#9fc4ca; font-size:.78rem; line-height:1.5; }
 
 /* Keep all primary clinical cards within the dark emergency-series theme. */
 .differential-results { color:#eaf9fc; }
@@ -844,7 +856,7 @@ footer p { margin: 0; }
   .clinical-section-nav { top:64px; overflow:visible; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .case-basic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .diagnostic-detail-grid { grid-template-columns:1fr; }
-  .cause-plan-card > div { grid-template-columns:1fr; }
+  .cause-plan-card .cause-plan-core,.cause-plan-detail-grid,.medication-pathway-body { grid-template-columns:1fr; }
 }
 @media (max-width:480px) {
   .unified-clinical-flow { padding:0 .75rem; }

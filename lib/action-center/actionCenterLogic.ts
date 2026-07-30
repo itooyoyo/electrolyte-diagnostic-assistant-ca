@@ -1,4 +1,5 @@
 import { medications } from "../../data/treatment/treatmentData.ts";
+import { advancedDetailsFor } from "../specialistTreatmentLogic.ts";
 import { assessDifferential } from "../differentialLogic.ts";
 import type { ActionCenterInput, ActionCenterResult, ActionCategory, ActionUrgency, CauseTreatmentPlan, ClinicalAction, DiagnosticCard, DiagnosticMissing } from "./types.ts";
 
@@ -208,8 +209,10 @@ export function buildDiagnosticCards(input: ActionCenterInput): DiagnosticCard[]
   return cards;
 }
 
-export function buildCauseTreatmentPlans(diagnoses: DiagnosticCard[]): CauseTreatmentPlan[] {
-  const plans: Record<string, Omit<CauseTreatmentPlan, "diagnosisId" | "diagnosisName">> = {
+type LegacyCausePlan = Pick<CauseTreatmentPlan, "treatment" | "additionalTests" | "consultation" | "followup" | "caution">;
+
+export function buildCauseTreatmentPlans(diagnoses: DiagnosticCard[], input?: ActionCenterInput): CauseTreatmentPlan[] {
+  const plans: Record<string, LegacyCausePlan> = {
     phpt: { treatment: ["脱水・Ca摂取・原因薬を評価し、病態に応じた管理を検討", "手術適応を評価"], additionalTests: ["FHH除外：尿Ca・尿Cr・CCCR", "腎結石評価・骨密度", "手術候補では局在診断"], consultation: ["内分泌内科・外科への相談を検討"], followup: ["Ca・腎機能・骨評価を経時確認"], caution: "頸部US・シンチはPHPTの確定診断ではなく局在評価です。" },
     fhh: { treatment: ["通常は緊急治療や副甲状腺手術を自動提案しない"], additionalTests: ["採尿条件を整えてCCCRを再評価", "家族のCa・過去Ca", "必要に応じ遺伝学的検査"], consultation: ["不確実例では内分泌専門医相談を検討"], followup: ["Caと症状の推移を確認"], caution: "CCCR低値のみでFHHを確定しません。" },
     pthrp: { treatment: ["高Caの重症度に応じた治療を並行して検討", "原発腫瘍に対する治療方針を検討"], additionalTests: ["原発巣検索・病期評価"], consultation: ["腫瘍関連診療科へ早期相談を検討"], followup: ["Ca再上昇・腎機能・尿量を監視"], caution: "PTHrP値だけで原発癌や治療を確定しません。" },
@@ -225,7 +228,7 @@ export function buildCauseTreatmentPlans(diagnoses: DiagnosticCard[]): CauseTrea
   };
   return diagnoses.slice(0, 3).map((diagnosis) => {
     const plan = plans[diagnosis.id] ?? { treatment: ["原因確定後の個別治療を検討"], additionalTests: diagnosis.nextChecks, consultation: ["必要に応じ専門科相談を検討"], followup: ["Caと症状の推移を確認"], caution: "処方を自動決定しません。" };
-    return { diagnosisId: diagnosis.id, diagnosisName: diagnosis.name, ...plan };
+    return { diagnosisId: diagnosis.id, diagnosisName: diagnosis.name, ...advancedDetailsFor(diagnosis, input), ...plan };
   });
 }
 
@@ -383,7 +386,7 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     : lowMg ? "Caだけで戻らない。Mgを見ていないなら、まあ当然です。"
     : "確認は順番が大切です。診断名より、まず次の行動を整理しましょう。";
   const diagnosticCards = buildDiagnosticCards(input);
-  return { urgency, redFlag, redFlagReasons, summary, actions: sorted, missing, pretreatment, monitoring, cautions, characterMessage, diagnoses: diagnosticCards, causePlans: buildCauseTreatmentPlans(diagnosticCards) };
+  return { urgency, redFlag, redFlagReasons, summary, actions: sorted, missing, pretreatment, monitoring, cautions, characterMessage, diagnoses: diagnosticCards, causePlans: buildCauseTreatmentPlans(diagnosticCards, input) };
 }
 
 export function formatDifferential(result: ActionCenterResult): string {
@@ -409,8 +412,21 @@ export function formatInitialResponse(result: ActionCenterResult): string {
 
 export function formatCauseTreatment(result: ActionCenterResult): string {
   return result.causePlans.map((plan) => [
-    `【${plan.diagnosisName}】`, `治療方針：${plan.treatment.join("／")}`, `追加検査：${plan.additionalTests.join("／")}`,
-    `専門科：${plan.consultation.join("／")}`, `フォロー：${plan.followup.join("／")}`, `注意：${plan.caution}`,
+    `【${plan.diagnosisName}】`,
+    `治療の位置づけ：${plan.treatmentPosition}`,
+    `治療の軸：${plan.definitiveTreatment.join("／")}`,
+    `根治治療：${plan.treatment.join("／")}`,
+    `薬物候補：${plan.medications.map((item) => `${item.name}（${item.role}）`).join("／") || "routine提示なし"}`,
+    `この症例で検討する理由：${plan.rationale.join("／")}`,
+    `開始前確認：${plan.beforeTreatment.join("／")}`,
+    `モニタリング：${plan.monitoring.join("／")}`,
+    `治療目標：${plan.goals.join("／")}`,
+    `変更・中止：${plan.changeOrStop.join("／")}`,
+    `専門治療への移行：${plan.specialistTransition.join("／")}`,
+    `追加検査：${plan.additionalTests.join("／")}`,
+    `専門科：${plan.consultation.join("／")}`,
+    `注意：${plan.caution}`,
+    `出典区分：${plan.sources.join("／")}`,
   ].join("\n")).join("\n\n");
 }
 

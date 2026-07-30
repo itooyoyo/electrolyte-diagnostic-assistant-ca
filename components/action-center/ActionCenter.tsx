@@ -5,7 +5,7 @@ import {
   actionUrgencyLabel, buildActionCenter, createEmptyActionCenterInput,
   formatCauseTreatment, formatDifferential, formatInitialResponse,
 } from "@/lib/action-center/actionCenterLogic";
-import type { ActionCenterInput, DiagnosticCard } from "@/lib/action-center/types";
+import type { ActionCenterInput, CauseTreatmentPlan, DiagnosticCard } from "@/lib/action-center/types";
 import type { DifferentialInput, LabPattern, PthInterpretation } from "@/lib/differentialTypes";
 import { validateCalciumInputs, type CalciumInputWarning } from "@/lib/calciumInputValidation";
 import { getSymptomPanelState, toggleCalciumSymptomSelection } from "@/lib/calciumSymptomLogic";
@@ -45,6 +45,49 @@ function DiagnosticResultCard({ card }: { card: DiagnosticCard }) {
       </div>
       {card.caution && <p className="diagnostic-caution">注意：{card.caution}</p>}
     </details>
+  </article>;
+}
+
+function PlanItems({ items, marker = "→" }: { items: string[]; marker?: string }) {
+  return items.length ? items.map((item) => <p key={item}>{marker} {item}</p>) : <p>現時点で該当なし</p>;
+}
+
+function CausePlanCard({ plan }: { plan: CauseTreatmentPlan }) {
+  return <article className="cause-plan-card">
+    <header><h3>{plan.diagnosisName}</h3><p>{plan.treatmentPosition}</p></header>
+    <div className="cause-plan-core">
+      <section><strong>この病態での治療の軸</strong><PlanItems items={plan.definitiveTreatment} /></section>
+      <section><strong>根治治療</strong><PlanItems items={plan.treatment} /></section>
+      <section><strong>現在検討する薬物治療</strong>{plan.medications.length
+        ? plan.medications.map((medication) => <details className="medication-pathway" key={medication.id}>
+          <summary>{medication.name}<small>{medication.role}</small></summary>
+          <div className="medication-pathway-body">
+            <section><b>検討条件</b><PlanItems items={medication.whenToConsider} marker="□" /></section>
+            {medication.referenceDose && <section className="dose-reference"><b>添付文書上の参考用量</b><PlanItems items={medication.referenceDose} /></section>}
+            <section><b>開始前確認</b><PlanItems items={medication.before} marker="□" /></section>
+            <section><b>モニタリング</b><PlanItems items={medication.monitoring} marker="□" /></section>
+            <section><b>変更・中止</b><PlanItems items={medication.changeOrStop} /></section>
+            <section className="medication-cautions"><b>注意事項</b><PlanItems items={medication.cautions} marker="！" /></section>
+            <p className="source-label">出典区分：{medication.source}</p>
+          </div>
+        </details>)
+        : <p>入力情報からroutineに提示する薬物候補はありません。根治治療・追加評価を先に検討します。</p>}</section>
+      <section><strong>この症例で検討する理由</strong><PlanItems items={plan.rationale} /></section>
+    </div>
+    <details className="cause-plan-details">
+      <summary>開始前確認・モニタリング・治療目標を表示</summary>
+      <div className="cause-plan-detail-grid">
+        <section><strong>開始前に確認</strong><PlanItems items={plan.beforeTreatment} marker="□" /></section>
+        <section><strong>治療中のモニタリング</strong><PlanItems items={plan.monitoring} marker="□" /></section>
+        <section><strong>治療目標</strong><PlanItems items={plan.goals} /></section>
+        <section><strong>変更・中止を考える条件</strong><PlanItems items={plan.changeOrStop} marker="！" /></section>
+        <section><strong>手術・専門治療へ移行する条件</strong><PlanItems items={plan.specialistTransition} /></section>
+        <section><strong>追加検査</strong><PlanItems items={plan.additionalTests} marker="□" /></section>
+      </div>
+    </details>
+    <aside className="specialist-consult"><strong>何を判断するための相談か</strong><PlanItems items={plan.consultation} /></aside>
+    <p className="diagnostic-caution">注意：{plan.caution}</p>
+    <p className="source-label">出典区分：{plan.sources.join("／")}</p>
   </article>;
 }
 
@@ -164,7 +207,7 @@ export function ActionCenter() {
             {[["pthValue", "PTH実測値", "pg/mL"], ["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""], ["postoperativeDay", "術後日数", "日"]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay", e.target.value)} />{["pthValue","hemoglobin","cccr"].includes(key) && <InputWarning warning={warningFor(key as CalciumInputWarning["field"])} />}</label>)}
           </div>
           <fieldset className="case-symptoms"><legend>病歴・薬剤・関連所見</legend>
-            {[["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["anemia","貧血","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["activeVitaminD","活性型VitD","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
+            {[["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["anemia","貧血","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["activeVitaminD","活性型VitD","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"],["kidneyStone","腎結石","finding"],["nephrocalcinosis","腎石灰化","finding"],["osteoporosis","骨密度低下","finding"],["vertebralFracture","椎体骨折","finding"],["fragilityFracture","脆弱性骨折","finding"],["difficultFollowup","長期フォロー困難","finding"],["wantsSurgery","根治手術を希望","finding"],["surgeryInfeasible","手術不能","finding"],["postoperativeRecurrence","術後再発PHPT","finding"],["neckMassRapidGrowth","急速増大する頸部腫瘤","finding"],["invasiveNeckFinding","周囲浸潤疑い","finding"],["recurrentLaryngealPalsy","反回神経麻痺","finding"],["markedPthElevation","著明なPTH高値","finding"],["pregnancy","妊娠／妊娠可能性","finding"]].map(([id,label,type]) => {
               const selected = type === "context" ? input.contexts.includes(id) : input.differential.findings.includes(id);
               return <button type="button" key={id} className={selected ? "selected" : ""} onClick={() => type === "context" ? toggle("contexts", id) : toggleFinding(id)} aria-pressed={selected}>{label}</button>;
             })}
@@ -200,7 +243,7 @@ export function ActionCenter() {
 
     <section id="cause-treatment" className="cause-treatment-section" aria-labelledby="cause-treatment-title">
       <header><p className="eyebrow">CAUSE-SPECIFIC PLAN</p><h2 id="cause-treatment-title">原因別治療方針</h2><p>優先鑑別から、今後の治療、追加検査、専門科紹介、フォローを整理します。処方は自動決定しません。</p></header>
-      {result.causePlans.length ? <div className="cause-plan-list">{result.causePlans.map((plan) => <article key={plan.diagnosisId} className="cause-plan-card"><h3>{plan.diagnosisName}</h3><div><section><strong>治療方針</strong>{plan.treatment.map((item) => <p key={item}>→ {item}</p>)}</section><section><strong>追加検査</strong>{plan.additionalTests.map((item) => <p key={item}>□ {item}</p>)}</section><section><strong>専門科紹介</strong>{plan.consultation.map((item) => <p key={item}>→ {item}</p>)}</section><section><strong>フォロー</strong>{plan.followup.map((item) => <p key={item}>→ {item}</p>)}</section></div><p className="diagnostic-caution">注意：{plan.caution}</p></article>)}</div> : <p className="diagnostic-empty">鑑別診断が表示されると、病態別の治療方針と追加検査を表示します。</p>}
+      {result.causePlans.length ? <div className="cause-plan-list">{result.causePlans.map((plan) => <CausePlanCard key={plan.diagnosisId} plan={plan} />)}</div> : <p className="diagnostic-empty">鑑別診断が表示されると、病態別の治療方針と追加検査を表示します。</p>}
       <div className="section-copy-actions"><button type="button" onClick={() => copyText("cause")}>原因別治療をコピー</button>{copied === "cause" && <span role="status">コピーしました</span>}</div>
     </section>
   </div>;
