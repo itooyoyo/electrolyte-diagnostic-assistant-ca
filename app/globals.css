@@ -806,7 +806,7 @@ footer p { margin: 0; }
 .diagnostic-caution { color:#ffe2af; background:#4b3516; }
 
 @media (max-width:800px) {
-  .clinical-section-nav { top:64px; overflow-x:auto; grid-template-columns:repeat(4,minmax(125px,1fr)); }
+  .clinical-section-nav { top:64px; overflow:visible; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .case-basic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .diagnostic-detail-grid { grid-template-columns:1fr; }
   .cause-plan-card > div { grid-template-columns:1fr; }

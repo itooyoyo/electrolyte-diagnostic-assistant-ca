@@ -18,7 +18,7 @@ function DiagnosticResultCard({ card }: { card: DiagnosticCard }) {
   return <article className={`diagnostic-card priority-${card.priority}`}>
     <header><span>{tierLabel[card.tier]}</span><b>{priorityLabel[card.priority]}</b><h3>{card.name}</h3></header>
     <section className="diagnostic-reason"><strong>この病態を考える理由</strong><p>{card.reason}</p></section>
-    <section><strong>支持所見</strong>{card.supports.slice(0, 4).map((item) => <p key={item}>✓ {item}</p>) || <p>入力情報不足</p>}</section>
+    <section><strong>支持所見</strong>{card.supports.length ? card.supports.map((item) => <p key={item}>✓ {item}</p>) : <p>入力情報不足</p>}</section>
     <details><summary>矛盾所見・不足情報・次に確認</summary>
       <div className="diagnostic-detail-grid">
         <section className="diagnostic-contradictions"><strong>矛盾所見</strong>{card.contradictions.length ? card.contradictions.map((item) => <p key={item}>！{item}</p>) : <p>現時点で明らかな矛盾所見はありません。</p>}</section>
@@ -39,10 +39,15 @@ export function ActionCenter() {
   const result = useMemo(() => buildActionCenter(input), [input]);
   const update = <K extends keyof DifferentialInput>(key: K, value: DifferentialInput[K]) =>
     setInput((current) => ({ ...current, differential: { ...current.differential, [key]: value } }));
-  const updateExtra = (key: "hemoglobin" | "agRatio" | "cccr" | "pthValue", value: string) => setInput((current) => ({ ...current, [key]: value }));
-  const toggle = (key: "symptoms" | "contexts", id: string) => setInput((current) => ({
-    ...current, [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id],
-  }));
+  const updateExtra = (key: "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay", value: string) => setInput((current) => ({ ...current, [key]: value }));
+  const toggle = (key: "symptoms" | "contexts", id: string) => setInput((current) => {
+    if (key === "symptoms") {
+      const next = current.symptoms.includes(id) ? current.symptoms.filter((item) => item !== id)
+        : id === "noSymptoms" ? ["noSymptoms"] : [...current.symptoms.filter((item) => item !== "noSymptoms"), id];
+      return { ...current, symptoms: next };
+    }
+    return { ...current, contexts: current.contexts.includes(id) ? current.contexts.filter((item) => item !== id) : [...current.contexts, id] };
+  });
   const toggleFinding = (id: string) => update("findings", input.differential.findings.includes(id)
     ? input.differential.findings.filter((item) => item !== id) : [...input.differential.findings, id]);
   const toggleComplete = (id: string) => setInput((current) => ({
@@ -79,7 +84,7 @@ export function ActionCenter() {
           <label><span>PTH<small>病態分類</small></span><select name="action-pth" aria-label="PTH" value={input.differential.pth} onChange={(e) => update("pth", e.target.value as PthInterpretation)}><option value="unmeasured">未測定</option><option value="suppressed">抑制</option><option value="low">低値</option><option value="inappropriatelyNormal">不適切正常</option><option value="high">高値</option></select></label>
         </div>
         <fieldset className="case-symptoms"><legend>症状・Red Flag</legend>
-          {[["consciousness","意識障害"],["tetany","テタニー"],["seizure","けいれん"],["qtLong","QT延長"],["oliguria","乏尿"]].map(([id,label]) => <button type="button" key={id} className={input.symptoms.includes(id) ? "selected" : ""} onClick={() => toggle("symptoms", id)} aria-pressed={input.symptoms.includes(id)}>{label}</button>)}
+          {[["noSymptoms","症状なし"],["consciousness","意識障害"],["perioralNumbness","口周囲しびれ"],["tetany","テタニー"],["seizure","けいれん"],["qtLong","QT延長"],["oliguria","乏尿"]].map(([id,label]) => <button type="button" key={id} className={input.symptoms.includes(id) ? "selected" : ""} onClick={() => toggle("symptoms", id)} aria-pressed={input.symptoms.includes(id)}>{label}</button>)}
         </fieldset>
         <button type="button" className="detail-input-toggle" onClick={() => setDetailsOpen(!detailsOpen)} aria-expanded={detailsOpen}>詳細入力 {detailsOpen ? "を閉じる" : "を開く"}</button>
         {detailsOpen && <div className="case-detail-panel">
@@ -91,10 +96,10 @@ export function ActionCenter() {
                 : <select name={`action-${key}`} aria-label={label} value={input.differential[key] as string} onChange={(e) => update(key, e.target.value as never)}>{key === "urineCalciumPattern" && <option value="intermediate">中間域</option>}{patterns.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>}</label>;
             })}
             {([["urineCalcium", "尿Ca", "mg/dL"], ["urineCreatinine", "尿Cr", "mg/dL"]] as [keyof DifferentialInput,string,string][]).map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input.differential[key] as string} onChange={(e) => update(key,e.target.value as never)} /></label>)}
-            {[["pthValue", "PTH実測値", "pg/mL"], ["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr" | "pthValue"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr" | "pthValue", e.target.value)} /></label>)}
+            {[["pthValue", "PTH実測値", "pg/mL"], ["hemoglobin", "Hb", "g/dL"], ["agRatio", "A/G比", ""], ["cccr", "CCCR", ""], ["postoperativeDay", "術後日数", "日"]].map(([key,label,unit]) => <label key={key}><span>{label}<small>{unit}</small></span><input name={`action-${key}`} aria-label={label} type="number" inputMode="decimal" value={input[key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay"]} onChange={(e) => updateExtra(key as "hemoglobin" | "agRatio" | "cccr" | "pthValue" | "postoperativeDay", e.target.value)} /></label>)}
           </div>
           <fieldset className="case-symptoms"><legend>病歴・薬剤・関連所見</legend>
-            {[["dehydration","脱水","context"],["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["bonePain","骨痛","finding"],["anemia","貧血","finding"],["weightLoss","体重減少","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["pathologicFracture","病的骨折","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
+            {[["dehydration","脱水","context"],["proteinuria","蛋白尿","context"],["familyHypercalcemia","家族性高Ca","finding"],["ckd","CKD","finding"],["parathyroidSurgery","副甲状腺術後","finding"],["bonePain","骨痛","finding"],["anemia","貧血","finding"],["weightLoss","体重減少","finding"],["knownMalignancy","悪性腫瘍歴","finding"],["pathologicFracture","病的骨折","finding"],["persistentHypocalcemia","Ca補充反応不良","finding"],["lithium","リチウム","finding"],["thiazide","サイアザイド","finding"],["vitaminD","VitD／サプリメント","finding"],["activeVitaminD","活性型VitD","finding"],["denosumab","デノスマブ","finding"],["ppi","PPI","finding"]].map(([id,label,type]) => {
               const selected = type === "context" ? input.contexts.includes(id) : input.differential.findings.includes(id);
               return <button type="button" key={id} className={selected ? "selected" : ""} onClick={() => type === "context" ? toggle("contexts", id) : toggleFinding(id)} aria-pressed={selected}>{label}</button>;
             })}

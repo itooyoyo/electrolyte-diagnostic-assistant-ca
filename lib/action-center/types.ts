@@ -14,6 +14,7 @@ export interface ActionCenterInput {
   agRatio: string;
   cccr: string;
   pthValue: string;
+  postoperativeDay: string;
 }
 
 export type DiagnosticTier = "primary" | "exclude" | "needsData";

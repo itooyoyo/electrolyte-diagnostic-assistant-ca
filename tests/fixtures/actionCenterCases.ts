@@ -14,6 +14,7 @@ const make = (overrides: CaseOverrides): ActionCenterInput => ({
   agRatio: overrides.agRatio ?? "",
   cccr: overrides.cccr ?? "",
   pthValue: overrides.pthValue ?? "",
+  postoperativeDay: overrides.postoperativeDay ?? "",
 });
 
 export const actionCenterCases = {
