@@ -120,3 +120,39 @@ test("高度化UIは薬物用量をAccordion内に置き出典区分を表示す
   assert.match(source, /出典区分/);
   assert.doesNotMatch(source, /専門科に相談<\/strong>/);
 });
+
+test("表示順はRed Flag／緊急対応、鑑別、原因別治療、詳細情報の順を守る", () => {
+  const source = readFileSync(new URL("../components/action-center/ActionCenter.tsx", import.meta.url), "utf8");
+  const emergency = source.lastIndexOf('<section id="initial-response"');
+  const differential = source.lastIndexOf('<section id="differential-diagnosis"');
+  const cause = source.lastIndexOf('<section id="cause-treatment"');
+  const details = source.lastIndexOf('<section id="specialist-treatment-details"');
+  assert.ok(emergency > 0 && emergency < differential);
+  assert.ok(differential < cause);
+  assert.ok(cause < details);
+});
+
+test("PTH未測定でも高Caクリーゼと症候性高度低Caの緊急対応を表示する", () => {
+  const hyper = createEmptyActionCenterInput();
+  hyper.differential = diagnostic({ totalCalcium: "16.2", albumin: "4", pth: "unmeasured" });
+  hyper.symptoms = ["consciousness", "oliguriaAnuria"];
+  const hyperResult = buildActionCenter(hyper);
+  assert.equal(hyperResult.redFlag, true);
+  assert.ok(hyperResult.actions.some((item) => item.id === "saline"));
+  assert.equal(hyperResult.actions[0].id, "patient-first");
+
+  const hypo = createEmptyActionCenterInput();
+  hypo.differential = diagnostic({ totalCalcium: "6.4", albumin: "4", pth: "unmeasured" });
+  hypo.symptoms = ["seizure", "severeArrhythmia", "laryngospasm", "shock"];
+  const hypoResult = buildActionCenter(hypo);
+  assert.equal(hypoResult.redFlag, true);
+  assert.ok(hypoResult.actions.some((item) => item.id === "ecg-monitor"));
+  assert.ok(hypoResult.actions.some((item) => item.id === "iv-calcium"));
+});
+
+test("原因別薬剤や手術情報は緊急対応より後の独立セクションに置く", () => {
+  const source = readFileSync(new URL("../components/action-center/ActionCenter.tsx", import.meta.url), "utf8");
+  assert.match(source, /詳細な薬剤・手術情報/);
+  assert.match(source, /緊急対応、鑑別、原因別治療方針を確認した後/);
+  assert.equal((source.match(/id="initial-response"/g) ?? []).length, 1);
+});

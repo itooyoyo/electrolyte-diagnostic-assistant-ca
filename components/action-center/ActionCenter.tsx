@@ -58,7 +58,18 @@ function CausePlanCard({ plan }: { plan: CauseTreatmentPlan }) {
     <div className="cause-plan-core">
       <section><strong>この病態での治療の軸</strong><PlanItems items={plan.definitiveTreatment} /></section>
       <section><strong>根治治療</strong><PlanItems items={plan.treatment} /></section>
-      <section><strong>現在検討する薬物治療</strong>{plan.medications.length
+      <section><strong>この症例で検討する理由</strong><PlanItems items={plan.rationale} /></section>
+      <section><strong>専門治療へつなぐ判断</strong><PlanItems items={plan.specialistTransition} /></section>
+    </div>
+    <aside className="specialist-consult"><strong>何を判断するための相談か</strong><PlanItems items={plan.consultation} /></aside>
+    <p className="diagnostic-caution">注意：{plan.caution}</p>
+  </article>;
+}
+
+function CausePlanDetails({ plan }: { plan: CauseTreatmentPlan }) {
+  return <article className="cause-plan-card treatment-detail-card">
+    <header><h3>{plan.diagnosisName}</h3><p>薬剤・手術・監視の詳細情報です。Red Flag／緊急対応を完了または並行評価したうえで参照してください。</p></header>
+    <section><strong>薬剤情報</strong>{plan.medications.length
         ? plan.medications.map((medication) => <details className="medication-pathway" key={medication.id}>
           <summary>{medication.name}<small>{medication.role}</small></summary>
           <div className="medication-pathway-body">
@@ -72,10 +83,8 @@ function CausePlanCard({ plan }: { plan: CauseTreatmentPlan }) {
           </div>
         </details>)
         : <p>入力情報からroutineに提示する薬物候補はありません。根治治療・追加評価を先に検討します。</p>}</section>
-      <section><strong>この症例で検討する理由</strong><PlanItems items={plan.rationale} /></section>
-    </div>
     <details className="cause-plan-details">
-      <summary>開始前確認・モニタリング・治療目標を表示</summary>
+      <summary>手術・開始前確認・モニタリング・治療目標を表示</summary>
       <div className="cause-plan-detail-grid">
         <section><strong>開始前に確認</strong><PlanItems items={plan.beforeTreatment} marker="□" /></section>
         <section><strong>治療中のモニタリング</strong><PlanItems items={plan.monitoring} marker="□" /></section>
@@ -85,8 +94,6 @@ function CausePlanCard({ plan }: { plan: CauseTreatmentPlan }) {
         <section><strong>追加検査</strong><PlanItems items={plan.additionalTests} marker="□" /></section>
       </div>
     </details>
-    <aside className="specialist-consult"><strong>何を判断するための相談か</strong><PlanItems items={plan.consultation} /></aside>
-    <p className="diagnostic-caution">注意：{plan.caution}</p>
     <p className="source-label">出典区分：{plan.sources.join("／")}</p>
   </article>;
 }
@@ -164,8 +171,8 @@ export function ActionCenter() {
 
   return <div className="unified-clinical-flow">
     <nav className="clinical-section-nav" aria-label="診療支援セクション">
-      <a href="#case-input">① Ca異常の確認</a><a href="#differential-diagnosis">② 鑑別診断</a>
-      <a href="#initial-response">③ 初期対応</a><a href="#cause-treatment">④ 原因別治療</a>
+      <a href="#initial-response">① Red Flag／緊急対応</a><a href="#differential-diagnosis">② 鑑別診断</a>
+      <a href="#cause-treatment">③ 原因別治療方針</a><a href="#specialist-treatment-details">④ 薬剤・手術詳細</a>
     </nav>
 
     <section id="case-input" className="case-input-section" aria-labelledby="case-input-title">
@@ -216,17 +223,9 @@ export function ActionCenter() {
       </div>
     </section>
 
-    <section id="differential-diagnosis" className="differential-results" aria-labelledby="differential-title">
-      <header><p className="eyebrow">DIFFERENTIAL DIAGNOSIS</p><h2 id="differential-title">鑑別診断</h2><p>入力された情報から、優先して考える病態、次に除外すべき病態、追加情報が必要な病態を整理します。確定診断ではありません。</p></header>
-      {validationWarnings.length > 0 && <aside className="validation-summary" role="status"><strong>入力値に確認が必要な項目があります</strong><p>{validationWarnings.map((warning) => warning.short).join("／")}</p></aside>}
-      {visibleDiagnoses.length ? <div className="diagnostic-card-list">{visibleDiagnoses.map((card) => <DiagnosticResultCard key={card.id} card={card} />)}</div> : <p className="diagnostic-empty">総CaとAlbを入力すると、理由・支持所見・矛盾所見・不足情報を含む鑑別を表示します。</p>}
-      {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
-      <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button>{copied === "differential" && <span role="status">コピーしました</span>}</div>
-    </section>
-
     <section id="initial-response" className={`action-center ${result.redFlag ? "has-red-flag" : ""}`} aria-labelledby="initial-response-title">
-      <header className="action-center-head"><div><p className="eyebrow">INITIAL RESPONSE</p><h2 id="initial-response-title">現在の重症度から考える初期対応</h2><p>原因ではなく、Ca値・症状・Red Flag・心電図・腎機能から、今行うべき対応だけを整理します。</p></div><span className={`action-overall ${urgencyClass[result.urgency]}`}>緊急度：{actionUrgencyLabel(result.urgency)}</span></header>
-      {result.redFlag && <div className="action-emergency" role="alert"><strong>緊急対応を優先</strong><p>{result.redFlagReasons.join("・")}。入力より患者評価を優先し、原因確定やPTH結果を待たず初期対応を検討してください。</p></div>}
+      <header className="action-center-head"><div><p className="eyebrow">RED FLAG / INITIAL RESPONSE</p><h2 id="initial-response-title">Red Flag／現在の重症度から考える初期対応</h2><p>原因やPTH結果を待たず、Ca値・症状・心電図・腎機能から今行うべき対応を最優先で整理します。</p></div><span className={`action-overall ${urgencyClass[result.urgency]}`}>緊急度：{actionUrgencyLabel(result.urgency)}</span></header>
+      {result.redFlag && <div className="action-emergency" role="alert"><strong>緊急対応を最優先</strong><p>{result.redFlagReasons.join("・")}。入力より患者評価を優先し、原因疾患やPTH結果が未確定でも初期対応を開始・検討してください。</p></div>}
       {result.summary.length ? <section className="compact-action-summary"><h3>{result.redFlag ? "今すぐ確認・検討" : "初期対応"}</h3><ol>{result.summary.slice(0, 5).map((item) => <li key={item.id}><b>{actionUrgencyLabel(item.urgency)}</b>{item.label}</li>)}</ol></section> : <p className="action-empty">症例入力後に、重症度に応じた初期対応を表示します。</p>}
       {!result.redFlag && result.diagnoses.length > 0 && result.actions.every((item) => item.category !== "emergencyTreatment") && <p className="stable-message">現時点で緊急治療を要する所見はありません。</p>}
       <button type="button" className="action-accordion" onClick={() => setActionsOpen(!actionsOpen)} aria-expanded={actionsOpen}>対応の詳細 {actionsOpen ? "を閉じる" : "を開く"}</button>
@@ -241,10 +240,23 @@ export function ActionCenter() {
       <div className="section-copy-actions"><button type="button" onClick={() => copyText("initial")}>初期対応をコピー</button><button type="button" onClick={print}>印刷</button><button type="button" onClick={reset}>新しい症例を開始</button>{copied === "initial" && <span role="status">コピーしました</span>}</div>
     </section>
 
+    <section id="differential-diagnosis" className="differential-results" aria-labelledby="differential-title">
+      <header><p className="eyebrow">DIFFERENTIAL DIAGNOSIS</p><h2 id="differential-title">鑑別診断</h2><p>入力された情報から、優先して考える病態、次に除外すべき病態、追加情報が必要な病態を整理します。確定診断ではありません。</p></header>
+      {validationWarnings.length > 0 && <aside className="validation-summary" role="status"><strong>入力値に確認が必要な項目があります</strong><p>{validationWarnings.map((warning) => warning.short).join("／")}</p></aside>}
+      {visibleDiagnoses.length ? <div className="diagnostic-card-list">{visibleDiagnoses.map((card) => <DiagnosticResultCard key={card.id} card={card} />)}</div> : <p className="diagnostic-empty">総CaとAlbを入力すると、理由・支持所見・矛盾所見・不足情報を含む鑑別を表示します。</p>}
+      {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
+      <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button>{copied === "differential" && <span role="status">コピーしました</span>}</div>
+    </section>
+
     <section id="cause-treatment" className="cause-treatment-section" aria-labelledby="cause-treatment-title">
       <header><p className="eyebrow">CAUSE-SPECIFIC PLAN</p><h2 id="cause-treatment-title">原因別治療方針</h2><p>優先鑑別から、今後の治療、追加検査、専門科紹介、フォローを整理します。処方は自動決定しません。</p></header>
       {result.causePlans.length ? <div className="cause-plan-list">{result.causePlans.map((plan) => <CausePlanCard key={plan.diagnosisId} plan={plan} />)}</div> : <p className="diagnostic-empty">鑑別診断が表示されると、病態別の治療方針と追加検査を表示します。</p>}
       <div className="section-copy-actions"><button type="button" onClick={() => copyText("cause")}>原因別治療をコピー</button>{copied === "cause" && <span role="status">コピーしました</span>}</div>
+    </section>
+
+    <section id="specialist-treatment-details" className="cause-treatment-section treatment-details-section" aria-labelledby="specialist-treatment-details-title">
+      <header><p className="eyebrow">DETAILED TREATMENT INFORMATION</p><h2 id="specialist-treatment-details-title">詳細な薬剤・手術情報</h2><p>緊急対応、鑑別、原因別治療方針を確認した後に参照する詳細情報です。処方や術式を自動決定しません。</p></header>
+      {result.causePlans.length ? <div className="cause-plan-list">{result.causePlans.map((plan) => <CausePlanDetails key={plan.diagnosisId} plan={plan} />)}</div> : <p className="diagnostic-empty">鑑別診断が表示されると、薬剤・手術・監視の詳細を表示します。</p>}
     </section>
   </div>;
 }
