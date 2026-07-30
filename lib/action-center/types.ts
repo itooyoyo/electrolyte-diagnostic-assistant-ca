@@ -93,3 +93,11 @@ export interface ActionCenterResult {
   diagnoses: DiagnosticCard[];
   causePlans: CauseTreatmentPlan[];
 }
+
+export interface TodaysPlan {
+  diagnosisId: string;
+  diagnosisName: string;
+  priorities: string[];
+  avoid: string[];
+  nextStep: string;
+}

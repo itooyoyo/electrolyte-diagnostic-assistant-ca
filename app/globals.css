@@ -816,6 +816,21 @@ footer p { margin: 0; }
 .treatment-expand-toggle { margin-top:0; }
 .stable-message { border-left:4px solid #38a37b; padding:.7rem .9rem; color:#bff2df; background:#123d35; }
 .cause-treatment-section { scroll-margin-top:150px; margin:3.5rem 0; }
+.todays-plan-section { scroll-margin-top:150px; margin:3.5rem 0; }
+.todays-plan-section > header { margin-bottom:1rem; }
+.todays-plan-section h2 { margin:.2rem 0; color:#eefbfe; font-size:clamp(1.7rem,4vw,2.5rem); }
+.todays-plan-section > header p { color:#b9d6dc; }
+.todays-plan-card { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; padding:1rem; border:1px solid #3f7782; border-radius:18px; background:linear-gradient(145deg,#0b2b34,#102832); color:#e9fbff; }
+.todays-plan-card section { padding:.85rem; border:1px solid rgba(124,226,240,.2); border-radius:12px; background:rgba(255,255,255,.035); }
+.todays-plan-card h3 { margin:0 0 .55rem; color:#f2fdff; }
+.todays-plan-card ol,.todays-plan-card ul { margin:.35rem 0 0; padding-left:1.45rem; }
+.todays-plan-card li { margin:.45rem 0; line-height:1.55; color:#d9eef2; }
+.today-diagnosis,.today-next { grid-column:1/-1; }
+.today-diagnosis span,.today-next span { display:block; margin-bottom:.35rem; color:#83dfeb; font-size:.78rem; font-weight:900; letter-spacing:.08em; }
+.today-diagnosis h3 { font-size:clamp(1.15rem,3vw,1.45rem); }
+.today-priorities { border-color:rgba(69,206,224,.45) !important; }
+.today-avoid { border-color:rgba(234,167,82,.4) !important; background:rgba(93,58,18,.18) !important; }
+.today-next strong { color:#9debf4; line-height:1.6; }
 .cause-treatment-section > header { margin-bottom:1rem; }
 .cause-treatment-section h2 { margin:.2rem 0; color:#eefbfe; font-size:clamp(1.7rem,4vw,2.5rem); }
 .cause-treatment-section > header p { color:#b9d6dc; }
@@ -857,6 +872,8 @@ footer p { margin: 0; }
   .case-basic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .diagnostic-detail-grid { grid-template-columns:1fr; }
   .cause-plan-card .cause-plan-core,.cause-plan-detail-grid,.medication-pathway-body { grid-template-columns:1fr; }
+  .todays-plan-card { grid-template-columns:1fr; }
+  .today-diagnosis,.today-next { grid-column:auto; }
 }
 @media (max-width:480px) {
   .unified-clinical-flow { padding:0 .75rem; }

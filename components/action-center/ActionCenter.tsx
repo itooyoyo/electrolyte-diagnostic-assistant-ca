@@ -11,6 +11,8 @@ import { validateCalciumInputs, type CalciumInputWarning } from "@/lib/calciumIn
 import { getSymptomPanelState, toggleCalciumSymptomSelection } from "@/lib/calciumSymptomLogic";
 import { assessDifferential } from "@/lib/differentialLogic";
 import { commonRedFlags, hypercalcemiaSymptomGroups, hypocalcemiaSymptomGroups, symptomLabelMap, type SymptomGroup } from "@/data/calciumSymptoms";
+import { buildTodaysPlan } from "@/lib/todaysPlanLogic";
+import { TodaysPlan } from "@/components/TodaysPlan";
 
 const urgencyClass = { emergency: "emergency", high: "high", medium: "medium", low: "low", pending: "pending" };
 const priorityLabel = { high: "優先度：高", medium: "優先度：中", low: "優先度：低", pending: "判定保留" };
@@ -107,6 +109,7 @@ export function ActionCenter() {
   const [confirmNoSymptoms, setConfirmNoSymptoms] = useState(false);
   const [panelPreference, setPanelPreference] = useState<{ mode: string; hyper: boolean; hypo: boolean } | null>(null);
   const result = useMemo(() => buildActionCenter(input), [input]);
+  const todaysPlan = useMemo(() => buildTodaysPlan(result), [result]);
   const validationWarnings = useMemo(() => validateCalciumInputs(input.differential, input), [input]);
   const assessment = useMemo(() => assessDifferential(input.differential), [input.differential]);
   const panelMode = validationWarnings.some((warning) => warning.field === "calciumConsistency") ? "discordant" : assessment.status ?? "pending";
@@ -247,6 +250,8 @@ export function ActionCenter() {
       {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
       <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button>{copied === "differential" && <span role="status">コピーしました</span>}</div>
     </section>
+
+    <TodaysPlan plan={todaysPlan} />
 
     <section id="cause-treatment" className="cause-treatment-section" aria-labelledby="cause-treatment-title">
       <header><p className="eyebrow">CAUSE-SPECIFIC PLAN</p><h2 id="cause-treatment-title">原因別治療方針</h2><p>優先鑑別から、今後の治療、追加検査、専門科紹介、フォローを整理します。処方は自動決定しません。</p></header>
