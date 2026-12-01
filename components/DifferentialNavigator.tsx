@@ -92,14 +92,14 @@ const labPatternOptions: [LabPattern, string][] = [
   ["unmeasured", "未測定"], ["low", "低値"], ["normal", "施設基準範囲"], ["high", "高値"],
 ];
 
-function ResultBlock({ assessment, onCopy }: { assessment: DifferentialAssessment; onCopy: () => void }) {
+function ResultBlock({ assessment }: { assessment: DifferentialAssessment }) {
   const urgencyLabel = { emergency: "緊急評価", early: "早期評価", routine: "通常評価" }[assessment.urgency];
   return (
     <div className="differential-results" aria-live="polite">
       {assessment.redFlags.length > 0 && <div className="diagnostic-red-flag"><strong>RED FLAG · {urgencyLabel}</strong><p>{assessment.redFlags.join("／")}</p></div>}
       <div className="result-command">
         <div><span>現在の病態分類</span><h3>{assessment.pathophysiology}</h3><p>{assessment.classification}{assessment.correctedCalcium != null && `（補正Ca ${assessment.correctedCalcium.toFixed(1)} mg/dL）`}</p></div>
-        <button type="button" onClick={onCopy}>結果をコピー</button>
+
       </div>
       {assessment.ionizedCalciumRecommendations.length > 0 && <div className="diagnostic-notice"><strong>イオン化Caを推奨</strong><p>{assessment.ionizedCalciumRecommendations.join("／")}</p></div>}
       <div className="result-columns">
@@ -121,7 +121,7 @@ function ResultBlock({ assessment, onCopy }: { assessment: DifferentialAssessmen
 export function DifferentialNavigator() {
   const [step, setStep] = useState(1);
   const [input, setInput] = useState<DifferentialInput>(emptyDifferentialInput);
-  const [copied, setCopied] = useState(false);
+
   const assessment = useMemo(() => assessDifferential(input), [input]);
   const characterMessage = useMemo(() => selectCharacterMessage(input, assessment), [input, assessment]);
   useEffect(() => {
@@ -131,17 +131,6 @@ export function DifferentialNavigator() {
   const toggle = (id: string) => update("findings", input.findings.includes(id) ? input.findings.filter((item) => item !== id) : [...input.findings, id]);
   const canContinue = assessment.ready;
 
-  const copyResult = async () => {
-    const text = [
-      assessment.pathophysiology,
-      `優先鑑別：${assessment.priority.map((item) => item.name).join("、")}`,
-      `見逃し注意：${assessment.mustNotMiss.map((item) => item.name).join("、") || "特異的警告なし"}`,
-      `次の検査：${assessment.recommendedTests.join("、")}`,
-      `Red Flag：${assessment.redFlags.join("、") || "なし"}`,
-    ].join("\n");
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-  };
 
   return (
     <section id="step1" className="diagnostic-shell">
@@ -194,9 +183,9 @@ export function DifferentialNavigator() {
 
       {step === 4 && <div className="diagnostic-panel result-stage">
         <StepHeader number="4" title="鑑別結果" description="単一疾患に決め打ちせず、現在の情報に整合する病態群を表示します。" />
-        <ResultBlock assessment={assessment} onCopy={copyResult} />
+        <ResultBlock assessment={assessment} />
         <OrderGuidance input={input} assessment={assessment} onNewCase={() => { window.localStorage.removeItem("calcium-differential-input"); setInput(emptyDifferentialInput); setStep(1); }} />
-        {copied && <p className="copy-status">結果をクリップボードへコピーしました。</p>}
+
         <details className="clinical-pearl-details"><summary>Clinical Pearls</summary>{sharedClinicalPearls.map((pearl) => <p key={pearl}>• {pearl}</p>)}{assessment.priority.flatMap((item) => item.pearl ? [item.pearl] : []).map((pearl) => <p key={pearl}>• {pearl}</p>)}</details>
         <div className="diagnostic-actions"><button type="button" onClick={() => setStep(3)}>← 入力へ戻る</button><button type="button" onClick={() => { setInput(emptyDifferentialInput); setStep(1); }}>すべてリセット</button></div>
       </div>}

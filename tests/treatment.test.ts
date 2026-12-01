@@ -18,10 +18,10 @@ test("軽度高Caでは強力な静注治療を提示しない", () => {
   assert.match(result.recommendations.join(""), /飲水/);
 });
 
-test("脱水を伴う中等度高Caでは補液と条件付き利尿薬を整理する", () => {
+test("脱水を伴う中等度高Caでは補液を検討し利尿薬をルーチン提示しない", () => {
   const result = assessTreatment(input("hyper", "13.2", { contexts: ["dehydration"] }));
   assert.ok(result.medicationIds.includes("saline"));
-  assert.ok(result.medicationIds.includes("furosemide"));
+  assert.ok(!result.medicationIds.includes("furosemide"));
 });
 
 test("悪性腫瘍を伴う重症高Caでは橋渡しと骨吸収抑制を候補化する", () => {
@@ -46,7 +46,7 @@ test("1,25(OH)2D高値とリンパ腫では原因依存のステロイド候補"
 test("パミドロン酸は資料相違を保持する", () => {
   const drug = medications.find((item) => item.id === "pamidronate");
   assert.match(drug?.conflict ?? "", /相違/);
-  assert.equal(drug?.referenceDose?.length, 3);
+  assert.equal(drug?.referenceDose, undefined);
 });
 
 test("軽度低Caでは経口Caと元素量の確認", () => {

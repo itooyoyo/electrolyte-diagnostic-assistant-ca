@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import {
   actionUrgencyLabel, buildActionCenter, createEmptyActionCenterInput,
-  formatCauseTreatment, formatDifferential, formatInitialResponse,
 } from "@/lib/action-center/actionCenterLogic";
 import type { ActionCenterInput, CauseTreatmentPlan, DiagnosticCard } from "@/lib/action-center/types";
 import type { DifferentialInput, LabPattern, PthInterpretation } from "@/lib/differentialTypes";
@@ -105,7 +104,6 @@ export function ActionCenter() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [showAllDiagnoses, setShowAllDiagnoses] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [copied, setCopied] = useState("");
   const [confirmNoSymptoms, setConfirmNoSymptoms] = useState(false);
   const [panelPreference, setPanelPreference] = useState<{ mode: string; hyper: boolean; hypo: boolean } | null>(null);
   const result = useMemo(() => buildActionCenter(input), [input]);
@@ -157,18 +155,8 @@ export function ActionCenter() {
   const toggleComplete = (id: string) => setInput((current) => ({
     ...current, completed: current.completed.includes(id) ? current.completed.filter((item) => item !== id) : [...current.completed, id],
   }));
-  const copyText = async (kind: "differential" | "initial" | "cause") => {
-    const text = kind === "differential" ? formatDifferential(result) : kind === "initial" ? formatInitialResponse(result) : formatCauseTreatment(result);
-    await navigator.clipboard.writeText(text);
-    setCopied(kind);
-    window.setTimeout(() => setCopied(""), 1600);
-  };
   const reset = () => {
-    setInput(createEmptyActionCenterInput()); setCopied(""); setDetailsOpen(false); setShowAllDiagnoses(false); setActionsOpen(false); setConfirmNoSymptoms(false); setPanelPreference(null);
-  };
-  const print = () => {
-    document.body.dataset.printTarget = "action-center"; window.print();
-    window.setTimeout(() => delete document.body.dataset.printTarget, 0);
+    setInput(createEmptyActionCenterInput()); setDetailsOpen(false); setShowAllDiagnoses(false); setActionsOpen(false); setConfirmNoSymptoms(false); setPanelPreference(null);
   };
   const visibleDiagnoses = showAllDiagnoses ? result.diagnoses : result.diagnoses.slice(0, 3);
 
@@ -227,10 +215,11 @@ export function ActionCenter() {
     </section>
 
     <section id="initial-response" className={`action-center ${result.redFlag ? "has-red-flag" : ""}`} aria-labelledby="initial-response-title">
-      <header className="action-center-head"><div><p className="eyebrow">RED FLAG / INITIAL RESPONSE</p><h2 id="initial-response-title">Red Flag／現在の重症度から考える初期対応</h2><p>原因やPTH結果を待たず、Ca値・症状・心電図・腎機能から今行うべき対応を最優先で整理します。</p></div><span className={`action-overall ${urgencyClass[result.urgency]}`}>緊急度：{actionUrgencyLabel(result.urgency)}</span></header>
       {result.redFlag && <div className="action-emergency" role="alert"><strong>緊急対応を最優先</strong><p>{result.redFlagReasons.join("・")}。入力より患者評価を優先し、原因疾患やPTH結果が未確定でも初期対応を開始・検討してください。</p></div>}
+      <p className="action-check-note">総Caは測定値（mg/dL）、補正CaはAlbからの推定値、イオン化Caは別の測定値（mmol/L）です。緊急度判定ではAlbが4 g/dLを超える場合に総Caを下方補正しません。低Albや測定値の不一致では、単位・検体・pHを確認し、イオン化Caを重視してください。</p>
+      <header className="action-center-head"><div><p className="eyebrow">RED FLAG / INITIAL RESPONSE</p><h2 id="initial-response-title">Red Flag／現在の重症度から考える初期対応</h2><p>原因やPTH結果を待たず、Ca値・症状・心電図・腎機能から今行うべき対応を最優先で整理します。</p></div><span className={`action-overall ${urgencyClass[result.urgency]}`}>緊急度：{actionUrgencyLabel(result.urgency)}</span></header>
       {result.summary.length ? <section className="compact-action-summary"><h3>{result.redFlag ? "今すぐ確認・検討" : "初期対応"}</h3><ol>{result.summary.slice(0, 5).map((item) => <li key={item.id}><b>{actionUrgencyLabel(item.urgency)}</b>{item.label}</li>)}</ol></section> : <p className="action-empty">症例入力後に、重症度に応じた初期対応を表示します。</p>}
-      {!result.redFlag && result.diagnoses.length > 0 && result.actions.every((item) => item.category !== "emergencyTreatment") && <p className="stable-message">現時点で緊急治療を要する所見はありません。</p>}
+      {result.urgency === "medium" && input.symptoms.includes("noSymptoms") && result.diagnoses.length > 0 && result.actions.every((item) => item.category !== "emergencyTreatment") && <p className="stable-message">入力された所見から緊急治療を示唆する情報は検出されていません。</p>}
       <button type="button" className="action-accordion" onClick={() => setActionsOpen(!actionsOpen)} aria-expanded={actionsOpen}>対応の詳細 {actionsOpen ? "を閉じる" : "を開く"}</button>
       {actionsOpen && <div className="action-center-body">
         {result.missing.length > 0 && <section className="action-missing"><strong>情報不足</strong><p>{result.missing.join("・")}</p></section>}
@@ -240,7 +229,7 @@ export function ActionCenter() {
       </div>}
       <p className={`action-character-message ${result.redFlag ? "serious" : ""}`}>{result.characterMessage}</p>
       <p className="action-check-note">チェックは確認用であり、診療記録を代替しません。治療は施設プロトコル、最新添付文書、採用製剤、腎機能等を確認して検討してください。</p>
-      <div className="section-copy-actions"><button type="button" onClick={() => copyText("initial")}>初期対応をコピー</button><button type="button" onClick={print}>印刷</button><button type="button" onClick={reset}>新しい症例を開始</button>{copied === "initial" && <span role="status">コピーしました</span>}</div>
+      <div className="case-reset-actions"><button type="button" onClick={reset}>新しい症例を開始</button></div>
     </section>
 
     <section id="differential-diagnosis" className="differential-results" aria-labelledby="differential-title">
@@ -248,7 +237,7 @@ export function ActionCenter() {
       {validationWarnings.length > 0 && <aside className="validation-summary" role="status"><strong>入力値に確認が必要な項目があります</strong><p>{validationWarnings.map((warning) => warning.short).join("／")}</p></aside>}
       {visibleDiagnoses.length ? <div className="diagnostic-card-list">{visibleDiagnoses.map((card) => <DiagnosticResultCard key={card.id} card={card} />)}</div> : <p className="diagnostic-empty">総CaとAlbを入力すると、理由・支持所見・矛盾所見・不足情報を含む鑑別を表示します。</p>}
       {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
-      <div className="section-copy-actions"><button type="button" onClick={() => copyText("differential")}>鑑別結果をコピー</button>{copied === "differential" && <span role="status">コピーしました</span>}</div>
+
     </section>
 
     <TodaysPlan plan={todaysPlan} />
@@ -256,7 +245,7 @@ export function ActionCenter() {
     <section id="cause-treatment" className="cause-treatment-section" aria-labelledby="cause-treatment-title">
       <header><p className="eyebrow">CAUSE-SPECIFIC PLAN</p><h2 id="cause-treatment-title">原因別治療方針</h2><p>優先鑑別から、今後の治療、追加検査、専門科紹介、フォローを整理します。処方は自動決定しません。</p></header>
       {result.causePlans.length ? <div className="cause-plan-list">{result.causePlans.map((plan) => <CausePlanCard key={plan.diagnosisId} plan={plan} />)}</div> : <p className="diagnostic-empty">鑑別診断が表示されると、病態別の治療方針と追加検査を表示します。</p>}
-      <div className="section-copy-actions"><button type="button" onClick={() => copyText("cause")}>原因別治療をコピー</button>{copied === "cause" && <span role="status">コピーしました</span>}</div>
+
     </section>
 
     <section id="specialist-treatment-details" className="cause-treatment-section treatment-details-section" aria-labelledby="specialist-treatment-details-title">

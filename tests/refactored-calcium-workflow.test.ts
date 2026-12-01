@@ -4,9 +4,6 @@ import { readFileSync } from "node:fs";
 import {
   buildActionCenter,
   createEmptyActionCenterInput,
-  formatCauseTreatment,
-  formatDifferential,
-  formatInitialResponse,
 } from "../lib/action-center/actionCenterLogic.ts";
 import { refactoredCalciumCases as cases } from "./fixtures/refactoredCalciumCases.ts";
 
@@ -40,8 +37,8 @@ test("FHHを強い所見が揃う場合の優先病態としCCCR単独確定を�
 
 test("PTHrP症例で緊急初期対応と原発巣検索を分けて並行表示する", () => {
   const current = result("pthrp");
-  const acute = formatInitialResponse(current);
-  const cause = formatCauseTreatment(current);
+  const acute = current.actions.filter(item => ["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"].includes(item.category)).map(item => item.label).join(" ");
+  const cause = JSON.stringify(current.causePlans);
   assert.match(acute, /体液状態評価/);
   assert.match(acute, /補液を検討/);
   assert.match(acute, /カルシトニン/);
@@ -98,7 +95,7 @@ test("Hungry boneで術後日数・低P・ALP高値・Mg低下・症状を反映
 
 test("症候性高度低Caでは原因確定前に緊急対応と真剣なメッセージを最優先する", () => {
   const current = result("symptomaticSevereHypocalcemia");
-  const acute = formatInitialResponse(current);
+  const acute = current.actions.filter(item => ["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"].includes(item.category)).map(item => item.label).join(" ");
   assert.equal(current.redFlag, true);
   assert.match(acute, /患者評価を優先/);
   assert.match(acute, /心電図モニター/);
@@ -116,8 +113,8 @@ test("情報不足では補正Ca・単一診断・緊急治療を捏造しない
   assert.doesNotMatch(card.supports.join(" "), /補正Ca/);
   assert.match(card.supports.join(" "), /総Ca 12\.0 mg\/dL（未補正）/);
   assert.match(missing("insufficientInformation").join(" "), /Albまたはイオン化Ca.*PTH.*P.*Mg.*Cr\/eGFR.*症状・Red Flag/);
-  assert.doesNotMatch(formatInitialResponse(current), /カルシトニン|骨吸収抑制薬|静注Ca/);
-  assert.match(formatCauseTreatment(current), /追加情報入力後に再評価/);
+  assert.doesNotMatch(current.actions.filter(item => ["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"].includes(item.category)).map(item => item.label).join(" "), /カルシトニン|骨吸収抑制薬|静注Ca/);
+  assert.match(JSON.stringify(current.causePlans), /追加情報入力後に再評価/);
 });
 
 test("未入力値を支持所見にせず不足情報を重複させない", () => {
@@ -133,29 +130,27 @@ test("未入力値を支持所見にせず不足情報を重複させない", ()
 test("初期対応へ原因検索を混在させず原因別治療へ緊急手技を混在させない", () => {
   for (const name of Object.keys(cases) as (keyof typeof cases)[]) {
     const current = result(name);
-    assert.doesNotMatch(formatInitialResponse(current), /FHH除外|手術適応|原発巣検索|遺伝学的検査|骨密度/);
-    assert.doesNotMatch(formatCauseTreatment(current), /ABCDE評価|静脈路確保|心電図モニター/);
+    assert.doesNotMatch(current.actions.filter(item => ["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"].includes(item.category)).map(item => item.label).join(" "), /FHH除外|手術適応|原発巣検索|遺伝学的検査|骨密度/);
+    assert.doesNotMatch(JSON.stringify(current.causePlans), /ABCDE評価|静脈路確保|心電図モニター/);
   }
 });
 
-test("鑑別コピーに病態・優先度・理由・支持・矛盾・不足情報を含み識別情報を含めない", () => {
-  const text = formatDifferential(result("phpt"));
-  assert.match(text, /原発性副甲状腺機能亢進症.*優先度：高/s);
-  assert.match(text, /理由：/);
-  assert.match(text, /支持：/);
-  assert.match(text, /矛盾：/);
-  assert.match(text, /不足情報：/);
-  assert.doesNotMatch(text, /患者ID|氏名|生年月日|住所/);
+test("鑑別は理由・支持・矛盾・不足情報を構造化する", () => {
+  const card = result("phpt").diagnoses[0];
+  assert.match(card.name, /原発性副甲状腺機能亢進症/);
+  assert.equal(card.priority, "high");
+  assert.ok(card.reason && card.supports.length && Array.isArray(card.contradictions) && card.missing);
+  assert.doesNotMatch(JSON.stringify(card), /患者ID|氏名|生年月日|住所/);
 });
 
-test("画面は4セクション・3コピー・単一入力で旧Workflow UIを表示しない", () => {
+test("画面は4セクション・単一入力で旧Workflow UIを表示しない", () => {
   const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../components/action-center/ActionCenter.tsx", import.meta.url), "utf8");
   assert.match(ui, /id="case-input"/);
   assert.match(ui, /id="differential-diagnosis"/);
   assert.match(ui, /id="initial-response"/);
   assert.match(ui, /id="cause-treatment"/);
-  assert.equal((ui.match(/をコピー/g) ?? []).length, 3);
+  assert.doesNotMatch(ui, /clipboard|window\.print|をコピー|印刷|PDF保存/);
   assert.doesNotMatch(`${page}\n${ui}`, /Workflow Progress|8Step Clinical Workflow|ClinicalWorkflow|Action Summary/);
   assert.equal((ui.match(/\["totalCalcium", "総Ca", "mg\/dL"\]/g) ?? []).length, 1);
 });

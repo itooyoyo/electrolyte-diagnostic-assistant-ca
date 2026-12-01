@@ -21,7 +21,6 @@ export interface SuggestedOrder extends CalciumOrderItem {
 export interface OrderGuidanceResult {
   orders: SuggestedOrder[];
   rationale: string;
-  chartNote: string;
   pearls: string[];
   redFlag: boolean;
 }

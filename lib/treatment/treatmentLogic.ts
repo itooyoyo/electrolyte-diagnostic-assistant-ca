@@ -14,8 +14,8 @@ export function assessTreatment(input: TreatmentInput): TreatmentAssessment {
   const symptoms = new Set(input.symptoms);
   const contexts = new Set(input.contexts);
   const redFlags = input.symptoms.filter((id) => emergencySymptoms.has(id)).map((id) => symptomLabels[id]);
-  if (hasCa && input.mode === "hyper" && ca >= 16) redFlags.push("補正Ca 16 mg/dL以上");
-  if (hasCa && input.mode === "hypo" && ca < 7) redFlags.push("補正Ca 7 mg/dL未満");
+  if (hasCa && input.mode === "hyper" && ca >= 14) redFlags.push("補正Ca 14 mg/dL以上");
+  if (hasCa && input.mode === "hypo" && ca < 7.6) redFlags.push("補正Ca 7.6 mg/dL未満");
   if (input.mode === "hyper" && (symptoms.has("oliguria") || symptoms.has("anuria"))) redFlags.push(symptoms.has("anuria") ? "無尿" : "乏尿");
   if (contexts.has("renalFailure") && input.mode === "hyper") redFlags.push("腎不全");
 
@@ -46,7 +46,7 @@ export function assessTreatment(input: TreatmentInput): TreatmentAssessment {
     } else if (hasCa && ca < 14 && redFlags.length === 0) {
       severity = "moderate"; severityLabel = "中等度高Ca";
       recommendations.push("脱水と症状を評価し、必要なら個別化した生理食塩水補液を検討");
-      if (contexts.has("dehydration")) medicationIds.push("saline", "furosemide");
+      if (contexts.has("dehydration")) medicationIds.push("saline");
     } else {
       severity = hasCa && ca >= 16 || contexts.has("renalFailure") ? "critical" : "severe";
       severityLabel = severity === "critical" ? "高Caクリーゼ／緊急対応" : "重症高Ca";

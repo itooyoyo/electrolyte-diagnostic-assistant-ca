@@ -107,7 +107,8 @@ test("症例10 低Mg：最上位鑑別・Mg補正・原因検索", () => {
   assert.match(tests(result), /下痢.*PPI.*腎性Mg喪失/);
   const care = assessTreatment(treatment("hypo", "7.1", { contexts: ["lowMagnesium"] }));
   assert.match(care.recommendations[0], /低Mg補正を優先/);
-  assert.match(care.message, /Mg/);
+  assert.match(care.message, /患者評価を優先/);
+  assert.ok(care.redFlags.length);
 });
 
 test("症例11 Hungry bone：術後経過・静注Ca・Ca/P/Mg監視", () => {
@@ -167,7 +168,7 @@ test("症例17 症候性低Ca：緊急表示・静注Ca・複数投与法警告"
   assert.ok(care.medicationIds.includes("iv-calcium"));
   assert.doesNotMatch(care.message, /当然|大事/);
   const iv = medications.find((item) => item.id === "iv-calcium");
-  assert.ok((iv?.referenceDose?.length ?? 0) >= 4);
+  assert.equal(iv?.referenceDose, undefined);
   assert.match(iv?.conflict ?? "", /施設プロトコル/);
 });
 
@@ -189,7 +190,7 @@ test("症例19 高Ca尿症：腎保護と低Ca側のみサイアザイド", () =
 
 test("症例20 資料相違：4群を保持し単一処方へ統合しない", () => {
   assert.equal(treatmentConflicts.length, 4);
-  assert.match(treatmentConflicts.map((item) => item.detail).join(""), /30～45 mg・4時間以上.*60～90 mg・15分以上/);
+  assert.doesNotMatch(treatmentConflicts.map((item) => item.detail).join(""), /\d+\s*(?:mg|mL|μg)/);
   for (const id of ["pamidronate", "glucocorticoid", "iv-calcium", "active-vitamin-d"]) {
     assert.match(medications.find((item) => item.id === id)?.conflict ?? "", /相違|複数|用量差/);
   }

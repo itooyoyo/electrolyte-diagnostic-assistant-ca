@@ -41,7 +41,7 @@ export function TreatmentGuide() {
   const [input, setInput] = useState<TreatmentInput>(() => createInput("hyper"));
   const [expanded, setExpanded] = useState(false);
   const [characterVisible, setCharacterVisible] = useState(true);
-  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
     const saved = window.localStorage.getItem("calcium-treatment-character-visible");
     if (saved === null) return;
@@ -58,16 +58,6 @@ export function TreatmentGuide() {
     window.localStorage.setItem("calcium-treatment-character-visible", String(!current));
     return !current;
   });
-  const copy = async () => {
-    await navigator.clipboard.writeText([
-      `${input.mode === "hyper" ? "高Ca" : "低Ca"}治療ガイド：${assessment.severityLabel}`,
-      `Red Flag：${assessment.redFlags.join("、") || "なし"}`,
-      `治療候補：${assessment.recommendations.join("／")}`,
-      `薬剤候補：${activeMedications.map((item) => item.name).join("、") || "原因評価を優先"}`,
-      `モニタリング：${assessment.monitoring.join("、")}`,
-    ].join("\n"));
-    setCopied(true);
-  };
 
   return (
     <section id="treatment-guide" className="treatment-shell">
@@ -124,7 +114,7 @@ export function TreatmentGuide() {
         {input.mode === "hypo" && <details className="treatment-accordion"><summary>低Ca治療目標</summary><p>血清Caを正常化すること自体を唯一の目標にしません。症状消失、心電図改善、腎保護、高Ca尿症・尿路結石・腎石灰化回避を目標にします。</p><ul><li>尿中Ca/Cr比 &lt;0.3 g/gCr（早朝空腹時 &lt;0.2）という資料由来の目安</li><li>Ca×P積 &lt;55という資料由来の参考値</li><li>随時尿・早朝尿・24時間尿Caの違いと単位を確認</li></ul></details>}
         <details className="treatment-accordion"><summary>資料内で記載に相違がある項目</summary>{treatmentConflicts.map((item) => <div className="treatment-conflict" key={item.title}><strong>{item.title}</strong><p>{item.detail}</p><small>施設プロトコル・最新添付文書を確認</small></div>)}</details>
         <p className="treatment-safety">{universalSafety}<br />本ツールは医療従事者向けの診療支援・教育目的です。最終的な治療判断は担当医が行ってください。</p>
-        <div className="treatment-actions"><button type="button" onClick={copy}>結果をコピー</button><button type="button" onClick={() => { setInput(createInput(input.mode)); setCopied(false); }}>入力をリセット</button>{copied && <span>コピーしました</span>}</div>
+        <div className="treatment-actions"><button type="button" onClick={() => { setInput(createInput(input.mode)); }}>入力をリセット</button></div>
       </div>
       </>}
     </section>

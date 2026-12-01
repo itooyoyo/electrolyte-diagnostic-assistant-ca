@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { sourceCategories } from "@/data/references/sourceCategories";
-import { buildOrderGuidance, formatOrderNames, formatOrdersByPriority } from "@/lib/orders/orderLogic";
+import { buildOrderGuidance } from "@/lib/orders/orderLogic";
 import type { DifferentialAssessment, DifferentialInput } from "@/lib/differentialTypes";
 import type { OrderPriority, SuggestedOrder } from "@/lib/orders/types";
 
@@ -40,7 +40,7 @@ export function OrderGuidance({ input, assessment, onNewCase }: {
   const result = useMemo(() => buildOrderGuidance(input, assessment), [input, assessment]);
   const [checked, setChecked] = useState<string[]>([]);
   const [unmeasuredOnly, setUnmeasuredOnly] = useState(false);
-  const [copied, setCopied] = useState("");
+
 
   useEffect(() => {
     const saved = window.localStorage.getItem(storageKey);
@@ -65,12 +65,6 @@ export function OrderGuidance({ input, assessment, onNewCase }: {
   const toggle = (id: string) => save(checked.includes(id) ? checked.filter((item) => item !== id) : [...checked, id], unmeasuredOnly);
   const active = result.orders.filter((order) => !order.measured || !unmeasuredOnly);
   const measured = result.orders.filter((order) => order.measured);
-  const copy = async (kind: "names" | "priority" | "note") => {
-    const value = kind === "names" ? formatOrderNames(result.orders) : kind === "priority" ? formatOrdersByPriority(result.orders) : result.chartNote;
-    await navigator.clipboard.writeText(value);
-    setCopied(kind);
-    window.setTimeout(() => setCopied(""), 1800);
-  };
   const resetAll = () => {
     window.localStorage.removeItem(storageKey);
     window.localStorage.removeItem("calcium-character-preferences");
@@ -78,7 +72,7 @@ export function OrderGuidance({ input, assessment, onNewCase }: {
     window.dispatchEvent(new Event("calcium:new-case"));
     setChecked([]);
     setUnmeasuredOnly(false);
-    setCopied("");
+
     onNewCase();
   };
 
@@ -86,7 +80,7 @@ export function OrderGuidance({ input, assessment, onNewCase }: {
     <section className={`order-guidance ${result.redFlag ? "has-red-flag" : ""}`} aria-labelledby="order-guidance-title">
       {result.redFlag && <div className="order-emergency"><strong>緊急対応を優先</strong><span>検査オーダーの整理より、患者評価・心電図監視・初期対応を先行してください。</span></div>}
       <div className="order-heading">
-        <div><span>ORDER GUIDANCE</span><h3 id="order-guidance-title">次に確認する検査</h3><p>電子カルテへの送信は行いません。検査名の確認・チェック・コピーのみです。</p></div>
+        <div><span>ORDER GUIDANCE</span><h3 id="order-guidance-title">次に確認する検査</h3><p>電子カルテへの送信は行いません。検査名を確認し、チェックできます。</p></div>
         <label className="order-filter"><input type="checkbox" checked={unmeasuredOnly} onChange={() => save(checked, !unmeasuredOnly)} /><span>未測定のみ表示</span></label>
       </div>
 
@@ -103,12 +97,12 @@ export function OrderGuidance({ input, assessment, onNewCase }: {
       {result.pearls.length > 0 && <details className="order-pearls"><summary>Clinical Pearl</summary>{result.pearls.map((pearl) => <p key={pearl}>• {pearl}</p>)}</details>}
       <details className="order-references"><summary>参考資料・出典区分</summary><div>{Object.values(sourceCategories).map((source) => <span key={source}>{source}</span>)}</div><p>具体的な文献名・発行年・URLは、今回提供された資料に記載がないため追加していません。</p></details>
 
-      <div className="order-copy-actions">
-        <button type="button" onClick={() => copy("names")}>検査名のみコピー</button>
-        <button type="button" onClick={() => copy("priority")}>優先度付きコピー</button>
-        <button type="button" onClick={() => copy("note")}>診療録用文章コピー</button>
+      <div className="order-reset-actions">
+
+
+
         <button type="button" className="new-case" onClick={resetAll}>新しい症例を開始</button>
-        {copied && <span role="status">コピーしました</span>}
+
       </div>
     </section>
   );

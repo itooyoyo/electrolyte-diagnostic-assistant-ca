@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assessDifferential } from "../lib/differentialLogic.ts";
-import { buildOrderGuidance, formatOrderNames, formatOrdersByPriority } from "../lib/orders/orderLogic.ts";
+import { buildOrderGuidance } from "../lib/orders/orderLogic.ts";
 import { diagnostic } from "./fixtures/calciumCases.ts";
 
 function guidance(overrides: Parameters<typeof diagnostic>[0]) {
@@ -75,19 +75,15 @@ test("入力済み検査には測定済みフラグを付ける", () => {
   assert.equal(result.orders.find((order) => order.id === "magnesium")?.measured, true);
 });
 
-test("検査名のみコピー形式は一行一項目にする", () => {
+test("検査名を個別に表示できる", () => {
   const result = guidance({ pth: "high" });
-  const text = formatOrderNames(result.orders);
-  assert.equal(text.split("\n").length, result.orders.length);
-  assert.doesNotMatch(text, /理由|優先/);
+  assert.ok(result.orders.length > 0);
+  assert.ok(result.orders.every(item => item.label && !item.label.includes("\n")));
 });
 
-test("優先度付きコピー形式はA・B・Cの見出しを保つ", () => {
+test("検査結果は3種類の優先度を維持する", () => {
   const result = guidance({ pth: "high", phosphorusPattern: "low" });
-  const text = formatOrdersByPriority(result.orders);
-  assert.match(text, /【今すぐ確認】/);
-  assert.match(text, /【次に確認】/);
-  assert.match(text, /【臨床状況に応じて確認】/);
+  assert.deepEqual(new Set(result.orders.map(item => item.priority)), new Set(["urgent", "next", "conditional"]));
 });
 
 test("Red Flagでは緊急評価項目をA群に上げ、通常オーダーより先に扱う", () => {

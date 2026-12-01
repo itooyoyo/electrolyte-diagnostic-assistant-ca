@@ -1,6 +1,7 @@
 import { medications } from "../../data/treatment/treatmentData.ts";
 import { advancedDetailsFor } from "../specialistTreatmentLogic.ts";
 import { assessDifferential } from "../differentialLogic.ts";
+import { assessCalciumEmergency } from "../calciumEmergency.ts";
 import type { ActionCenterInput, ActionCenterResult, ActionCategory, ActionUrgency, CauseTreatmentPlan, ClinicalAction, DiagnosticCard, DiagnosticMissing } from "./types.ts";
 
 const categoryOrder: Record<ActionCategory, number> = {
@@ -234,32 +235,14 @@ export function buildCauseTreatmentPlans(diagnoses: DiagnosticCard[], input?: Ac
 
 export function buildActionCenter(input: ActionCenterInput): ActionCenterResult {
   const d = input.differential;
+  const triage = assessCalciumEmergency(input);
   const assessment = assessDifferential(d);
   const ca = assessment.correctedCalcium;
-  const symptoms = new Set(input.symptoms);
   const contexts = new Set(input.contexts);
   const findings = new Set(d.findings);
-  const severeHyper = ca !== undefined && ca >= 14;
-  const severeHypo = ca !== undefined && ca < 7;
-  const symptomaticHypo = symptoms.has("tetany") || symptoms.has("seizure") || symptoms.has("qtLong") || symptoms.has("laryngospasm") || symptoms.has("carpopedalSpasm");
-  const redFlagReasons = [
-    ...(ca !== undefined && ca >= 16 ? ["補正Ca 16 mg/dL以上"] : []),
-    ...(severeHypo ? ["補正Ca 7 mg/dL未満"] : []),
-    ...(symptoms.has("consciousness") ? ["意識障害"] : []),
-    ...(symptoms.has("seizure") ? ["けいれん"] : []),
-    ...(symptoms.has("qtLong") ? ["QT延長"] : []),
-    ...(symptoms.has("tetany") ? ["テタニー"] : []),
-    ...(symptoms.has("oliguria") ? ["乏尿"] : []),
-    ...(symptoms.has("severeArrhythmia") ? ["重篤な不整脈"] : []),
-    ...(symptoms.has("shock") ? ["循環不全"] : []),
-    ...(symptoms.has("hypotension") ? ["低血圧"] : []),
-    ...(symptoms.has("laryngospasm") ? ["喉頭痙攣"] : []),
-    ...(symptoms.has("respiratoryDistress") ? ["呼吸障害"] : []),
-    ...(symptoms.has("oliguriaAnuria") ? ["乏尿／無尿"] : []),
-    ...(symptoms.has("rapidWorsening") ? ["急速な症状悪化"] : []),
-  ];
+  const { severeHyper, allowIvCalcium, recheckLowCa, possibleSymptomaticLowCa, reasons: redFlagReasons } = triage;
   const redFlag = redFlagReasons.length > 0;
-  const urgency: ActionUrgency = redFlag ? "emergency" : severeHyper || (ca !== undefined && ca <= 7.5) ? "high" : ca === undefined ? "pending" : "medium";
+  const urgency: ActionUrgency = redFlag ? "emergency" : triage.moderateHyperRisk || recheckLowCa ? "high" : ca === undefined ? "pending" : "medium";
   const actions: ClinicalAction[] = [];
   const add = (...items: ClinicalAction[]) => actions.push(...items.filter((item) => !actions.some((existing) => existing.id === item.id)));
 
@@ -268,11 +251,12 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     action("abcde", "ABCDE評価", "emergency", "safety"),
     action("vitals-ecg", "バイタル・意識・心電図", "emergency", "assessment"),
     action("iv-access", "静脈路確保", "emergency", "assessment"),
+    action("ca-verify", "総Ca・Alb・イオン化Caの測定値、単位と整合性を確認", "high", "requiredTest"),
   );
   if (!assessment.ready && (d.totalCalcium.trim() || d.ionizedCalcium.trim())) add(
     action("red-flag-check", "症状・Red Flagを確認", "high", "assessment"),
     action("severity-pending", "Albまたはイオン化Caで真のCa異常と重症度を再評価", "high", "requiredTest"),
-    action("symptoms-pending", "症状と重症度が未確認のため、緊急治療の要否は判定保留", "pending", "assessment"),
+    ...(redFlag ? [] : [action("symptoms-pending", "症状と重症度が未確認のため、緊急治療の要否は判定保留", "pending", "assessment")]),
   );
   if (severeHyper) add(
     action("volume", "体液状態評価", urgency, "assessment"),
@@ -282,18 +266,24 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     action("calcitonin", "カルシトニンを検討", urgency, "emergencyTreatment"),
     action("antiresorptive", "骨吸収抑制薬を検討", urgency, "emergencyTreatment", "腎機能・歯科所見・VitD・Ca/P/Mgを確認"),
   );
-  const hyperVolumeSymptoms = symptoms.has("polyuria") || symptoms.has("thirst") || symptoms.has("dehydration");
-  if (!severeHyper && ca !== undefined && ca >= 12 && hyperVolumeSymptoms) add(
+  if (!severeHyper && !triage.suspicious.length && triage.moderateHyperRisk) add(
     action("volume", "体液状態評価", "high", "assessment"),
     action("hydration-plan", "脱水・心腎機能に応じた補液または経口水分を検討", "high", "emergencyTreatment"),
     action("urine-output", "尿量監視", "medium", "monitoring"),
     action("ca-p-mg-cr", "Ca・P・Mg・Cr再確認", "medium", "requiredTest"),
   );
-  if (symptomaticHypo || severeHypo) add(
+  if (recheckLowCa) add(
+    ...(possibleSymptomaticLowCa ? [action("possible-symptomatic-hypocalcemia", "症候性低Caの可能性：症状とCa値の不一致も評価", urgency, "assessment")] : []),
+    action("low-ca-recheck", "症状・心電図・イオン化Ca、総CaとAlb再測定、Mg・P・腎機能を確認", urgency, "assessment"),
+  );
+  if (allowIvCalcium) add(
     action("ecg-monitor", "心電図モニター", urgency, "safety"),
     action("iv-calcium", "静注Caの適応を検討", urgency, "emergencyTreatment", "単一の投与法・用量へ自動統合しない"),
     action("ionized-ca", "イオン化Ca確認", urgency, "requiredTest"),
     action("mg-p-renal", "Mg・P・Cr/eGFR確認", urgency, "requiredTest"),
+  );
+  if (redFlag && !severeHyper && !allowIvCalcium) add(
+    action("ionized-ca", "イオン化Ca・Mg・P・腎機能を速やかに確認", "emergency", "requiredTest"),
   );
 
   const pthDependent = d.pth === "high" || d.pth === "inappropriatelyNormal";
@@ -345,7 +335,7 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
   if (redFlag && severeHyper) add(action("emergency-consult", "腎臓・救急・集中治療へ緊急相談を検討", "emergency", "consultation"),
     action("dialysis-assessment", "透析適応を評価", "emergency", "consultation"),
     action("pth-parallel", "PTHを原因検索として並行確認", "high", "cause"));
-  if (redFlag && symptomaticHypo) add(action("inpatient-eval", "入院管理または緊急評価を検討", "emergency", "consultation"));
+  if (redFlag && recheckLowCa) add(action("inpatient-eval", "入院管理または緊急評価を検討", "emergency", "consultation"));
 
   const missing = [
     ...(d.totalCalcium.trim() ? [] : ["総Ca"]),
@@ -358,12 +348,12 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
   ];
   const pretreatment = [
     ...(severeHyper ? ["体液状態・心不全／体液過剰リスク", "腎機能・尿量", "Ca・P・Mg・VitD状態", "薬剤禁忌・最新添付文書"] : []),
-    ...(symptomaticHypo || severeHypo ? ["心電図・静脈路", "ジギタリス使用", "投与経路・Ca製剤・施設プロトコル"] : []),
+    ...(allowIvCalcium ? ["心電図・静脈路", "ジギタリス使用", "投与経路・Ca製剤・施設プロトコル"] : []),
     ...(calcitriol ? ["感染症を評価してからステロイド適応を判断"] : []),
   ];
   const monitoring = [
     ...(severeHyper ? ["Ca・P・Mg・Cr", "尿量・体液状態・心電図", "治療反応と有害事象"] : []),
-    ...(symptomaticHypo || severeHypo ? ["イオン化Ca・症状", "心電図・血管外漏出", "Mg・P・腎機能"] : []),
+    ...(allowIvCalcium ? ["イオン化Ca・症状", "心電図・血管外漏出", "Mg・P・腎機能"] : []),
     ...(lowMg ? ["Mg補正後のCa・Mg・K再評価"] : []),
     ...(hungry ? ["術後Ca・P・Mgの反復測定"] : []),
   ];
@@ -387,57 +377,6 @@ export function buildActionCenter(input: ActionCenterInput): ActionCenterResult 
     : "確認は順番が大切です。診断名より、まず次の行動を整理しましょう。";
   const diagnosticCards = buildDiagnosticCards(input);
   return { urgency, redFlag, redFlagReasons, summary, actions: sorted, missing, pretreatment, monitoring, cautions, characterMessage, diagnoses: diagnosticCards, causePlans: buildCauseTreatmentPlans(diagnosticCards, input) };
-}
-
-export function formatDifferential(result: ActionCenterResult): string {
-  return result.diagnoses.map((item) => [
-    `【${item.name}｜優先度：${item.priority === "high" ? "高" : item.priority === "medium" ? "中" : item.priority === "low" ? "低" : "判定保留"}】`,
-    `理由：${item.reason}`, `支持：${item.supports.join("、") || "入力情報不足"}`,
-    `矛盾：${item.contradictions.join("、") || "現時点で明らかな矛盾所見なし"}`,
-    `不足情報：${uniqueText(Object.values(item.missing).flat()).join("、") || "なし"}`,
-    `次に確認：${item.nextChecks.join("、")}`,
-  ].join("\n")).join("\n\n");
-}
-
-export function formatClinicalNote(result: ActionCenterResult): string {
-  const first = result.diagnoses[0];
-  if (!first) return "Ca、Albまたはイオン化Ca、症状、PTH等の入力後に鑑別を整理する。";
-  return `${first.name}を${first.priority === "high" ? "優先して" : "鑑別として"}考える。${first.reason} 支持所見は${first.supports.slice(0, 4).join("、")}。${first.contradictions[0] ? `再評価点は${first.contradictions[0]}` : ""} 次に${first.nextChecks.slice(0, 4).join("、")}を確認・検討する。`;
-}
-
-export function formatInitialResponse(result: ActionCenterResult): string {
-  const allowed = new Set(["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"]);
-  return ["【現在の重症度から考える初期対応】", ...result.actions.filter((item) => allowed.has(item.category)).map((item) => `□ [${actionUrgencyLabel(item.urgency)}] ${item.label}`)].join("\n");
-}
-
-export function formatCauseTreatment(result: ActionCenterResult): string {
-  return result.causePlans.map((plan) => [
-    `【${plan.diagnosisName}】`,
-    `治療の位置づけ：${plan.treatmentPosition}`,
-    `治療の軸：${plan.definitiveTreatment.join("／")}`,
-    `根治治療：${plan.treatment.join("／")}`,
-    `薬物候補：${plan.medications.map((item) => `${item.name}（${item.role}）`).join("／") || "routine提示なし"}`,
-    `この症例で検討する理由：${plan.rationale.join("／")}`,
-    `開始前確認：${plan.beforeTreatment.join("／")}`,
-    `モニタリング：${plan.monitoring.join("／")}`,
-    `治療目標：${plan.goals.join("／")}`,
-    `変更・中止：${plan.changeOrStop.join("／")}`,
-    `専門治療への移行：${plan.specialistTransition.join("／")}`,
-    `追加検査：${plan.additionalTests.join("／")}`,
-    `専門科：${plan.consultation.join("／")}`,
-    `注意：${plan.caution}`,
-    `出典区分：${plan.sources.join("／")}`,
-  ].join("\n")).join("\n\n");
-}
-
-export function formatActions(result: ActionCenterResult, scope: "summary" | "all" | "incomplete", completed: string[] = []): string {
-  const source = scope === "summary" ? result.summary : scope === "incomplete" ? result.actions.filter((item) => !completed.includes(item.id)) : result.actions;
-  return [
-    "【Action Center】",
-    ...source.map((item) => `□ [${actionUrgencyLabel(item.urgency)}] ${item.label}`),
-    ...(result.pretreatment.length ? ["", "【開始前確認】", ...result.pretreatment.map((item) => `□ ${item}`)] : []),
-    ...(result.monitoring.length ? ["", "【開始後モニタリング】", ...result.monitoring.map((item) => `□ ${item}`)] : []),
-  ].join("\n");
 }
 
 export function treatmentSafetyFor(actionId: string): string[] {

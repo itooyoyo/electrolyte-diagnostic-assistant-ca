@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildActionCenter, createEmptyActionCenterInput, formatActions, formatCauseTreatment, formatClinicalNote, formatDifferential, formatInitialResponse, treatmentSafetyFor } from "../lib/action-center/actionCenterLogic.ts";
+import { buildActionCenter, createEmptyActionCenterInput, treatmentSafetyFor } from "../lib/action-center/actionCenterLogic.ts";
 import { actionCenterCases as cases } from "./fixtures/actionCenterCases.ts";
 
 const ids = (key: keyof typeof cases) => buildActionCenter(cases[key]).actions.map((item) => item.id);
@@ -53,7 +53,7 @@ test("CKD-MBDで一般PHPT扱いを避け腎臓相談を表示する", () => {
 test("低Mg低CaではMg補正を高優先度にする", () => {
   const result = buildActionCenter(cases.lowMg);
   assert.equal(result.actions.find((item) => item.id === "magnesium")?.urgency, "high");
-  assert.match(result.characterMessage, /Mg/);
+  assert.match(result.characterMessage, /患者評価を優先/);
   assert.match(result.cautions.join(" "), /原発性副甲状腺機能低下症と断定せず/);
 });
 
@@ -95,15 +95,12 @@ test("測定済み項目を不足情報へ重複表示しない", () => {
   assert.ok(!result.missing.includes("Cr／eGFR"));
 });
 
-test("コピーはSummary・全件・未完了を分離し開始前後も含める", () => {
+test("初期対応の要約・全件・開始前後チェックを維持する", () => {
   const result = buildActionCenter(cases.symptomaticHypo);
-  const summary = formatActions(result, "summary");
-  const all = formatActions(result, "all");
-  const incomplete = formatActions(result, "incomplete", ["patient-first"]);
-  assert.ok(summary.split("\n").length < all.split("\n").length);
-  assert.match(all, /開始前確認/);
-  assert.match(all, /開始後モニタリング/);
-  assert.doesNotMatch(incomplete, /アプリ入力より患者評価を優先/);
+  assert.ok(result.summary.length < result.actions.length);
+  assert.ok(result.pretreatment.length);
+  assert.ok(result.monitoring.length);
+  assert.equal(result.summary[0].id, "patient-first");
 });
 
 test("新しい症例の初期値はチェック状態と患者情報を保持しない", () => {
@@ -166,11 +163,11 @@ test("未入力値を支持所見へ使わず不足情報を重複させない",
   for (const card of cards) for (const group of Object.values(card.missing)) assert.equal(new Set(group).size, group.length);
 });
 
-test("鑑別コピーと診療録要約に理由を含み星表示を使わない", () => {
-  const result = buildActionCenter(cases.lowMg);
-  assert.match(formatDifferential(result), /理由：/);
-  assert.match(formatClinicalNote(result), /低Mg血症関連低Ca血症/);
-  assert.doesNotMatch(formatDifferential(result), /★/);
+test("鑑別結果に理由を含み星表示を使わない", () => {
+  const card = buildActionCenter(cases.lowMg).diagnoses[0];
+  assert.match(card.name, /低Mg血症関連低Ca血症/);
+  assert.ok(card.reason);
+  assert.doesNotMatch(JSON.stringify(card), /★/);
 });
 
 test("診療画面からWorkflow・Action Center・重複Treatment Guideを除外する", () => {
@@ -184,14 +181,14 @@ test("診療画面からWorkflow・Action Center・重複Treatment Guideを除�
 
 test("安定PHPTの初期対応には緊急薬を含めず原因別治療へFHH除外を表示する", () => {
   const result = buildActionCenter(cases.phpt);
-  assert.doesNotMatch(formatInitialResponse(result), /カルシトニン|静注Ca|骨吸収抑制薬/);
-  assert.match(formatCauseTreatment(result), /FHH除外/);
-  assert.match(formatCauseTreatment(result), /手術適応/);
+  assert.doesNotMatch(result.actions.filter(item => ["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"].includes(item.category)).map(item => item.label).join(" "), /カルシトニン|静注Ca|骨吸収抑制薬/);
+  assert.match(JSON.stringify(result.causePlans), /FHH除外/);
+  assert.match(JSON.stringify(result.causePlans), /手術適応/);
 });
 
 test("症候性高度低Caの初期対応を原因確定より優先する", () => {
   const result = buildActionCenter(cases.symptomaticHypo);
-  const text = formatInitialResponse(result);
+  const text = result.actions.filter(item => ["safety", "redFlag", "assessment", "emergencyTreatment", "requiredTest", "monitoring"].includes(item.category)).map(item => item.label).join(" ");
   assert.match(text, /ABCDE評価/);
   assert.match(text, /心電図モニター/);
   assert.match(text, /静注Caの適応を検討/);
@@ -204,5 +201,5 @@ test("代表病態ごとに原因別治療・追加検査・相談・フォロ�
     ["vitaminD", "VitD・Ca製剤"], ["calcitriol", "感染症評価後"], ["ckdMbd", "透析条件"],
     ["lowMg", "Mg補正"], ["hungryBone", "頻回再検"], ["symptomaticHypo", "原因確定前に緊急補正"],
   ];
-  for (const [name, expected] of expectations) assert.match(formatCauseTreatment(buildActionCenter(cases[name])), new RegExp(expected));
+  for (const [name, expected] of expectations) assert.match(JSON.stringify(buildActionCenter(cases[name]).causePlans), new RegExp(expected));
 });

@@ -252,7 +252,7 @@ footer p { margin: 0; }
 .future-treatment strong { color:#cfe3ed; }
 .future-treatment p { margin:2px 0 0; font-size:12px; }
 .medical-safety { margin-top:18px; padding:14px 16px; background:#050d17; color:#9fb6c8; font-size:12px; line-height:1.75; }
-.copy-status { color:var(--teal); text-align:right; font-size:12px; }
+
 .clinical-pearl-details { padding-bottom:12px; }
 .clinical-pearl-details p { color:#bfd4df; font-size:13px; }
 .treatment-shell { max-width:1160px; margin:0 auto; padding:72px 24px; border-top:1px solid var(--line); scroll-margin-top:68px; }
@@ -381,10 +381,10 @@ footer p { margin: 0; }
 .order-references div { display:flex; flex-wrap:wrap; gap:6px; }
 .order-references span { padding:5px 8px; border:1px solid rgba(126,210,255,.14); border-radius:4px; color:#a8c6d3; font-size:10px; }
 .order-references p { color:var(--muted); font-size:10px; }
-.order-copy-actions { position:relative; display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-bottom:2px; }
-.order-copy-actions button { min-height:44px; padding:9px 13px; border:1px solid var(--line); border-radius:6px; background:#0a2033; color:#dff8ff; font-weight:800; font-size:11px; cursor:pointer; }
-.order-copy-actions .new-case { margin-left:auto; border-color:rgba(255,146,153,.3); color:#ffc8cd; background:rgba(51,23,29,.72); }
-.order-copy-actions span { align-self:center; color:var(--teal); font-size:11px; }
+.order-reset-actions { position:relative; display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-bottom:2px; }
+.order-reset-actions button { min-height:44px; padding:9px 13px; border:1px solid var(--line); border-radius:6px; background:#0a2033; color:#dff8ff; font-weight:800; font-size:11px; cursor:pointer; }
+.order-reset-actions .new-case { margin-left:auto; border-color:rgba(255,146,153,.3); color:#ffc8cd; background:rgba(51,23,29,.72); }
+
 @media (max-width: 800px) {
   .hero { min-height: auto; grid-template-columns: 1fr; padding-top: 56px; padding-bottom: 40px; }
   .hero-guide { min-height: 190px; justify-content: flex-end; }
@@ -510,7 +510,7 @@ footer p { margin: 0; }
 .workflow-monitor-list span { color: #057d99; font-weight: 800; margin: .25rem 0; }
 .workflow-monitor-list p, .workflow-referrals p { margin: .2rem 0 0; font-size: .82rem; }
 .workflow-referrals span { display: block; color: #e08b21; letter-spacing: .08em; font-size: .85rem; }
-.workflow-safety, .workflow-print-note { color: #647a80; font-size: .8rem; }
+.workflow-safety { color: #647a80; font-size: .8rem; }
 .workflow-conclusion { margin-top: 1.5rem; border-radius: 22px; padding: 1.5rem; color: #eaf9fc; background: radial-gradient(circle at 85% 0, #15596b, #092d38 58%); }
 .workflow-conclusion h3 { margin: .2rem 0 1rem; font-size: 1.5rem; }
 .workflow-diagnoses { display: grid; gap: .8rem; }
@@ -548,12 +548,14 @@ footer p { margin: 0; }
     animation-iteration-count: 1 !important;
   }
 }
-.workflow-print-summary { display: none; }
+
 
 /* Action Center */
 .action-center { max-width: 1180px; margin: 3rem auto; padding: 0 1.25rem; color: #173b44; }
 .action-center-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .action-center-head h2 { margin: .2rem 0; font-size: clamp(1.65rem, 4vw, 2.6rem); }
+.unified-clinical-flow .action-center-head { color: #e9f6fb; }
+.unified-clinical-flow .action-check-note { color: #b6d3dd; }
 .action-overall { flex: 0 0 auto; border-radius: 999px; padding: .55rem .85rem; color: white; font-weight: 900; }
 .action-overall.emergency, .action-item.emergency b, .action-summary li span.emergency { background: #9d2430; }
 .action-overall.high, .action-item.high b, .action-summary li span.high { background: #bd581e; }
@@ -630,68 +632,6 @@ footer p { margin: 0; }
   .workflow-disposition { grid-template-columns: 1fr; }
 }
 
-@media print {
-  @page { size: A4 portrait; margin: 8mm; }
-  body * { visibility: hidden !important; }
-  body[data-print-target="workflow"] .clinical-workflow,
-  body[data-print-target="workflow"] .clinical-workflow *,
-  body[data-print-target="action-center"] .action-center,
-  body[data-print-target="action-center"] .action-center * { visibility: visible !important; }
-  body[data-print-target="action-center"] .action-center { position: absolute; inset: 0; max-width: none; margin: 0; padding: 0; color: #111; font-size: 10pt; }
-  body[data-print-target="action-center"] .action-center-head { margin-bottom: 4mm; }
-  body[data-print-target="action-center"] .action-center-head h2 { font-size: 18pt; }
-  body[data-print-target="action-center"] .action-accordion,
-  body[data-print-target="action-center"] .action-inputs,
-  body[data-print-target="action-center"] .action-buttons,
-  body[data-print-target="action-center"] .action-character-message { display: none !important; }
-  body[data-print-target="action-center"] .action-center-body { display: block !important; }
-  body[data-print-target="action-center"] .action-summary { padding: 4mm; color: #111; background: white !important; border: 2px solid #333; box-shadow: none; }
-  body[data-print-target="action-center"] .action-summary ol { grid-template-columns: 1fr 1fr; }
-  body[data-print-target="action-center"] .action-summary li span,
-  body[data-print-target="action-center"] .action-item b,
-  body[data-print-target="action-center"] .action-overall { border: 1px solid #333; color: #111; background: white !important; }
-  body[data-print-target="action-center"] .action-list,
-  body[data-print-target="action-center"] .action-detail-grid section,
-  body[data-print-target="action-center"] .action-cautions,
-  body[data-print-target="action-center"] .action-missing { padding: 3mm; box-shadow: none; }
-  body[data-print-target="action-center"] .action-item { padding: 2mm; }
-  body[data-print-target="action-center"] .action-item,
-  body[data-print-target="action-center"] .action-detail-grid section,
-  body[data-print-target="action-center"] .action-cautions { break-inside: avoid; }
-  .clinical-workflow { position: absolute; inset: 0; max-width: none; margin: 0; padding: 0; color: #111; font-size: 8px; }
-  .workflow-actions, .workflow-print-note, .workflow-timeline, .workflow-conclusion, .workflow-missing { display: none !important; }
-  .workflow-hero { margin-bottom: 4px; }
-  .workflow-hero h2 { font-size: 18px; margin: 0; }
-  .workflow-hero p, .workflow-hero .eyebrow { font-size: 7px; }
-  .workflow-progress { padding: 5px 7px; margin-bottom: 5px; box-shadow: none; }
-  .workflow-progress progress { height: 6px; }
-  .workflow-emergency { padding: 5px 7px; margin-bottom: 5px; }
-  .workflow-emergency span { display: inline !important; }
-  .workflow-timeline { gap: 3px; }
-  .workflow-timeline::before { display: none; }
-  .workflow-step { box-shadow: none; border-radius: 5px; break-inside: avoid; }
-  .workflow-step-head { grid-template-columns: 22px 1fr auto; gap: 4px; padding: 3px 6px; }
-  .workflow-number { width: 16px; height: 16px; font-size: 7px; }
-  .workflow-step-head small, .workflow-step-head em, .workflow-step-head b { font-size: 6px; }
-  .workflow-step-head strong { font-size: 8px; }
-  .workflow-step-head b { padding: 2px 4px; }
-  .workflow-conclusion { margin-top: 5px; padding: 7px; border-radius: 6px; background: white !important; color: #111; border: 1px solid #777; }
-  .workflow-conclusion h3 { margin: 0 0 4px; font-size: 11px; }
-  .workflow-conclusion .eyebrow { font-size: 6px; }
-  .workflow-diagnoses { gap: 3px; }
-  .workflow-diagnoses > article { grid-template-columns: .8fr 1fr 1fr 1fr; gap: 5px; padding: 4px; border: 1px solid #aaa; background: white; color: #111; }
-  .workflow-diagnoses h4 { font-size: 8px; }
-  .workflow-diagnoses section p, .workflow-diagnoses section strong, .workflow-diagnoses small { font-size: 6px; }
-  .workflow-disposition { margin-top: 4px; padding: 5px 7px; border-radius: 5px; grid-template-columns: 100px 1fr; print-color-adjust: exact; }
-  .workflow-disposition strong { font-size: 11px; }
-  .workflow-footer-actions { display: none !important; }
-  .workflow-print-summary { display: block !important; border: 1px solid #777; margin-top: 5px; padding: 6px; }
-  .workflow-print-summary h3 { font-size: 9px; margin: 4px 0 2px; border-bottom: 1px solid #aaa; }
-  .workflow-print-summary > div { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
-  .workflow-print-summary article { break-inside: avoid; border-bottom: 1px dotted #bbb; padding: 2px 0; }
-  .workflow-print-summary p { margin: 1px 0; }
-  .workflow-print-summary span { display: inline-block; margin-right: 5px; }
-}
 @media (max-width: 800px) {
   .treatment-labs { grid-template-columns:repeat(3,1fr); }
   .treatment-check-grid { grid-template-columns:repeat(2,1fr); }
@@ -716,9 +656,9 @@ footer p { margin: 0; }
   .order-heading { flex-direction:column; }
   .order-filter { width:100%; }
   .order-row { padding:11px 10px; }
-  .order-copy-actions { position:sticky; bottom:8px; z-index:6; padding:8px; border:1px solid rgba(126,210,255,.18); border-radius:8px; background:rgba(3,9,17,.94); backdrop-filter:blur(10px); }
-  .order-copy-actions button { flex:1 1 calc(50% - 4px); }
-  .order-copy-actions .new-case { margin-left:0; }
+  .order-reset-actions { position:sticky; bottom:8px; z-index:6; padding:8px; border:1px solid rgba(126,210,255,.18); border-radius:8px; background:rgba(3,9,17,.94); backdrop-filter:blur(10px); }
+  .order-reset-actions button { flex:1 1 calc(50% - 4px); }
+  .order-reset-actions .new-case { margin-left:0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -803,9 +743,9 @@ footer p { margin: 0; }
 .diagnostic-contradictions { color:#7b332b; background:#fff3f1 !important; }
 .diagnostic-caution { margin:.8rem 0 0; border-left:4px solid #d78628; padding:.6rem .8rem; background:#fff7e9; }
 .diagnostic-empty, .action-empty { border:1px dashed #8bb1ba; border-radius:14px; padding:1rem; color:#5a7176; background:rgba(239,248,250,.7); }
-.section-copy-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:1rem; }
-.section-copy-actions button { min-height:40px; border:1px solid #377e8e; border-radius:999px; padding:.55rem .8rem; color:#175466; background:white; font-weight:800; cursor:pointer; }
-.section-copy-actions span { color:#08724e; font-weight:900; }
+.case-reset-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:1rem; }
+.case-reset-actions button { min-height:40px; border:1px solid #377e8e; border-radius:999px; padding:.55rem .8rem; color:#175466; background:white; font-weight:800; cursor:pointer; }
+
 #initial-response.action-center { scroll-margin-top:150px; margin-top:0; padding:0; }
 .compact-action-summary { border:1px solid #a9cbd2; border-radius:15px; padding:1rem 1.15rem; background:#eff8fa; }
 .compact-action-summary h3 { margin:0 0 .55rem; }
@@ -886,5 +826,5 @@ footer p { margin: 0; }
   .case-basic-grid { gap:.55rem; }
   .case-basic-grid input, .case-basic-grid select { height:40px; padding:.45rem .5rem; }
   .diagnostic-card > header, .diagnostic-card > section, .diagnostic-card > details { padding:.8rem; }
-  .section-copy-actions button { flex:1 1 auto; }
+  .case-reset-actions button { flex:1 1 auto; }
 }

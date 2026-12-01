@@ -26,7 +26,7 @@ function add(ids: string[], ...next: string[]) {
 }
 
 export function buildOrderGuidance(input: DifferentialInput, assessment: DifferentialAssessment): OrderGuidanceResult {
-  if (!assessment.ready) return { orders: [], rationale: "総CaとAlbを入力してください。", chartNote: "", pearls: [], redFlag: false };
+  if (!assessment.ready) return { orders: [], rationale: "総CaとAlbを入力してください。", pearls: [], redFlag: false };
   const ids: string[] = [];
   add(ids, "total-ca", "albumin", "phosphorus", "magnesium", "renal", "ecg", "pth");
   const ionizedPriority = assessment.ionizedCalciumRecommendations.length > 0 || assessment.redFlags.length > 0;
@@ -65,8 +65,6 @@ export function buildOrderGuidance(input: DifferentialInput, assessment: Differe
     return { ...base, priority, measured: measured.has(id), repeatRecommended: repeatIds.has(id) && measured.has(id) };
   }).sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority]);
 
-  const diseaseNames = assessment.priority.slice(0, 3).map((item) => item.name);
-  const chartNote = `${assessment.pathophysiology}。${diseaseNames.length ? `${diseaseNames.join("、")}の鑑別目的に、` : ""}${orders.filter((order) => !order.measured || order.repeatRecommended).slice(0, 10).map((order) => order.label).join("、")}を確認する。`;
   const pearls: string[] = [];
   if (pthDependent) pearls.push("高Caでは正常域PTHも、抑制されていなければ不適切正常です。");
   if (priorityNames.includes("FHH")) pearls.push("CCCR低値だけでFHHを確定しません。VitD、CKD、摂取量、薬剤、採尿条件を確認します。");
@@ -79,21 +77,7 @@ export function buildOrderGuidance(input: DifferentialInput, assessment: Differe
   return {
     orders,
     rationale: assessment.interpretations[0] ?? `${assessment.pathophysiology}と優先鑑別から検査を絞り込みました。`,
-    chartNote,
     pearls: pearls.slice(0, 3),
     redFlag: assessment.redFlags.length > 0,
   };
-}
-
-export function formatOrderNames(orders: SuggestedOrder[]) {
-  return orders.map((order) => order.label).join("\n");
-}
-
-export function formatOrdersByPriority(orders: SuggestedOrder[]) {
-  const labels: Record<OrderPriority, string> = { urgent: "今すぐ確認", next: "次に確認", conditional: "臨床状況に応じて確認" };
-  return (["urgent", "next", "conditional"] as OrderPriority[])
-    .map((priority) => {
-      const items = orders.filter((order) => order.priority === priority);
-      return items.length ? `【${labels[priority]}】\n${items.map((order) => `・${order.label}`).join("\n")}` : "";
-    }).filter(Boolean).join("\n\n");
 }
