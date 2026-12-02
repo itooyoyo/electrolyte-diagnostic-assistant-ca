@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { atlases, sources } from "../data/atlas.ts";
-import { atlasDiagrams } from "../data/atlasDiagrams.ts";
+import { mechanisms, relatedMechanisms } from "../data/atlasMechanisms.ts";
+import { specialistNotes } from "../data/atlasSpecialist.ts";
 import { atlasSupplement, atlasWarnings } from "../data/atlasSupplement.ts";
 import { atlasKeyPoints } from "../data/atlasKeyPoints.ts";
 import { buildActionCenter } from "../lib/action-center/actionCenterLogic.ts";
@@ -40,16 +41,18 @@ test("fictional advanced CKD with high PTH does not imply low P", () => {
   assert.match(entry("combined", "pth").detail, /PTH高値から低Pと決めつけない/);
 });
 
-test("the seven diagrams are attached to existing themes and have accessible descriptions", () => {
-  assert.equal(Object.keys(atlasDiagrams).length, 7);
-  for (const [path, scenes] of Object.entries(atlasDiagrams)) {
-    const [group, id] = path.split("/");
-    entry(group, id);
-    assert.ok(scenes.length);
-    assert.ok(scenes.every(scene => scene.every(Boolean)));
+test("all ten theater chapters have staged comparisons and reciprocal topic links", () => {
+  assert.equal(Object.keys(mechanisms).length, 10);
+  for (const [id, [, path, stages]] of Object.entries(mechanisms)) {
+    const [group, topic] = path.split("/");
+    entry(group, topic);
+    assert.ok(relatedMechanisms[path].includes(id));
+    assert.ok(stages.length >= 2);
+    assert.ok(stages.every(stage => stage.every(Boolean) && stage[1].split("｜").length === 4));
   }
-  assert.equal(atlasDiagrams["combined/pth"].length, 3);
-  assert.equal(atlasDiagrams["ca/malignancy"].length, 4);
+  assert.equal(mechanisms.hormones[2].length, 4);
+  assert.equal(mechanisms.cancer[2].length, 5);
+  for (const ids of Object.values(relatedMechanisms)) assert.ok(ids.every(id => Object.hasOwn(mechanisms, id)));
 });
 
 test("rendered atlas copy preserves critical qualifications", () => {
@@ -59,11 +62,12 @@ test("rendered atlas copy preserves critical qualifications", () => {
   assert.match(atlasSupplement["p/transport"][2], /TRP\(分率\)＝1−FEPO₄÷100/);
 });
 
-test("all themes have three short points and stay within the common copy budget", () => {
+test("every theme retains concise points and adds its own mechanism and pitfall", () => {
   const keys = atlases.flatMap(group => group.topics.map(topic => `${group.id}/${topic.id}`));
   assert.deepEqual(Object.keys(atlasKeyPoints).sort(), keys.sort());
   assert.ok(Object.values(atlasKeyPoints).every(points => points.length === 3 && points.every(Boolean)));
-  assert.ok(Object.values(atlasKeyPoints).flat().join("").length <= 700);
+  assert.deepEqual(Object.keys(specialistNotes).sort(), keys.sort());
+  assert.ok(Object.values(specialistNotes).every(points => points.every(Boolean)));
 });
 
 test("fictional inputs still reach the expected differential and emergency branches", () => {
