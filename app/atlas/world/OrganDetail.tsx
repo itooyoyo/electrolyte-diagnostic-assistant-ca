@@ -91,9 +91,7 @@ export default function OrganDetail({ organ }: { organ: AtlasOrgan }) {
     {organ === "kidney" ? <Kidney /> : organ === "bone" ? <Bone /> : organ === "parathyroid" ? <Parathyroid /> : <Intestine />}
     <p className={styles.note}>{notes[organ]}</p>
     <div className={styles.links}>
-      {organ === "kidney" && <><Link href="/atlas/theater/phosphate">腎P輸送を段階で見る →</Link><Link href="/atlas/theater/avp">高Caと尿濃縮障害 →</Link></>}
       {organ === "bone" && <Link href="/atlas/ca/hungry-bone">骨への取り込みが優位になると？ →</Link>}
-      {organ === "parathyroid" && <Link href="/atlas/theater/casr">PHPT・FHH・AHHの違い →</Link>}
       {organ === "intestine" && <Link href="/atlas/combined/vitamin-d">VitDの検査と代謝を読む →</Link>}
       <a href="https://www.endotext.org/wp-content/uploads/pdfs/calcium-and-phosphate-homeostasis.pdf" target="_blank" rel="noreferrer">参考：Endotext</a>
     </div>

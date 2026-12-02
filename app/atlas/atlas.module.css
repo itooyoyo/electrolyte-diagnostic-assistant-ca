@@ -3,7 +3,6 @@
 .shell h2 { font-size: 1.25rem; }
 .shell a { color: #99e7ff; text-decoration: underline; text-underline-offset: .2em; }
 .shell :focus-visible { outline: 2px solid #99e7ff; outline-offset: 4px; }
-.index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
 .card { background: #102135; border: 1px solid #33536e; border-radius: 1rem; padding: clamp(1rem, 3vw, 2rem); margin-block: 1rem; min-width: 0; }
 .card li { margin-block: .5rem; }
 .card summary { cursor: pointer; margin-block: .5rem; color: #bdeaff; }
@@ -13,22 +12,5 @@
 .table { overflow-x: auto; margin-block: 1rem; }
 .table table { border-collapse: collapse; min-width: 30rem; }
 .table th, .table td { padding: .5rem; border: 1px solid #48647a; text-align: left; }
-.diagram { margin: 1rem 0; }
-.diagram svg { display: block; width: min(100%, 27rem); }
-.motion { background: #173b53; color: #fff; border: 1px solid #77bbc9; border-radius: .5rem; padding: .5rem .75rem; margin-block: .5rem; cursor: pointer; }
-.motion[aria-pressed="true"] { background: #245779; outline: 1px solid #99e7ff; }
-.motion:disabled { opacity: .6; cursor: default; }
-.chapterSteps { display: flex; flex-wrap: wrap; gap: .4rem .65rem; }
-.mechanismSvg { display: block; width: min(100%, 38rem); background: #0b1a2a; border-radius: .8rem; }
-.mechanismSvg text { fill: #d3ecf9; font-size: 11px; }
-.organDisk { fill: #153951; stroke: #557b96; }
-.organGlyph { fill: #66cce5; stroke: #baf4ff; }
-.signal, .trace { fill: none; stroke: #79e2f8; stroke-width: 2; }
-.interval { stroke: #facc74; fill: none; }
-.signalPacket { fill: #facc74; animation: mechanism-transit 4.2s linear both; }
-.organLabels { display: grid; grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 0 1.7rem; padding-inline-start: 1.4em; list-style: decimal; }
-.organLabels li::marker { color: #79e2f8; font-variant-numeric: tabular-nums; }
-.mechanismTag, .labNote { color: #bdeaff; }
-@keyframes mechanism-transit { to { transform: translateX(240px); } }
-@media (prefers-reduced-motion: reduce) { .signalPacket { animation: none; } }
+.labNote { color: #bdeaff; }
 .warning { border-inline-start: 4px solid #ffab8a; padding: .5rem .75rem; background: #432925; color: #fff0e8; }

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { atlases, sources } from "@/data/atlas";
 import { atlasAdditionalSources, atlasSupplement, atlasWarnings } from "@/data/atlasSupplement";
-import { mechanisms, relatedMechanisms } from "@/data/atlasMechanisms";
 import { specialistNotes, specialistSources } from "@/data/atlasSpecialist";
 import { atlasKeyPoints } from "@/data/atlasKeyPoints";
 import styles from "../../atlas.module.css";
@@ -27,7 +26,6 @@ export default async function AtlasTopic({ params }: { params: Promise<{ group: 
   if (!entry) notFound();
   const key = `${group}/${topic}`;
   const supplement = atlasSupplement[key];
-  const chapterLinks = relatedMechanisms[key];
   const [mechanism, pitfall] = specialistNotes[key];
   const warning = atlasWarnings[key];
   const previous = atlas.topics[index - 1];
@@ -41,9 +39,6 @@ export default async function AtlasTopic({ params }: { params: Promise<{ group: 
       {warning && <p className={styles.warning}><strong>重要：</strong>{warning}</p>}
       <p><strong>病態・解釈：</strong>{mechanism}</p>
       <p className={styles.labNote}><strong>Pitfall：</strong>{pitfall}</p>
-      {chapterLinks && <ul aria-label="関連する病態アニメーション">
-        {chapterLinks.map(id => <li key={id}><Link href={`/atlas/theater/${id}`}>{mechanisms[id][0]}を図で確認 →</Link></li>)}
-      </ul>}
       {key === "ca/fhh" && <div className={styles.table} tabIndex={0} role="region" aria-label="Ca感知の鑑別表">
         <table><caption>PTH非抑制の高Caを比較</caption>
           <thead><tr><th scope="col">病態</th><th scope="col">手掛かり</th><th scope="col">尿Ca</th></tr></thead>

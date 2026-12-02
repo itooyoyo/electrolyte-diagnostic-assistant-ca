@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { atlases, sources } from "../data/atlas.ts";
-import { mechanisms, relatedMechanisms } from "../data/atlasMechanisms.ts";
+import nextConfig from "../next.config.ts";
 import { specialistNotes } from "../data/atlasSpecialist.ts";
 import { atlasSupplement, atlasWarnings } from "../data/atlasSupplement.ts";
 import { atlasKeyPoints } from "../data/atlasKeyPoints.ts";
@@ -41,25 +41,22 @@ test("fictional advanced CKD with high PTH does not imply low P", () => {
   assert.match(entry("combined", "pth").detail, /PTH高値から低Pと決めつけない/);
 });
 
-test("all ten theater chapters have staged comparisons and reciprocal topic links", () => {
-  assert.equal(Object.keys(mechanisms).length, 10);
-  for (const [id, [, path, stages]] of Object.entries(mechanisms)) {
-    const [group, topic] = path.split("/");
-    entry(group, topic);
-    assert.ok(relatedMechanisms[path].includes(id));
-    assert.ok(stages.length >= 2);
-    assert.ok(stages.every(stage => stage.every(Boolean) && stage[1].split("｜").length === 4));
-  }
-  assert.equal(mechanisms.hormones[2].length, 4);
-  assert.equal(mechanisms.cancer[2].length, 5);
-  for (const ids of Object.values(relatedMechanisms)) assert.ok(ids.every(id => Object.hasOwn(mechanisms, id)));
-});
-
 test("rendered atlas copy preserves critical qualifications", () => {
   assert.match(atlasWarnings["ca/treatment"], /ルーチン使用しない/);
   assert.match(atlasWarnings["p/treatment"], /低Ca併存時は静注Pを避け/);
   assert.match(atlasSupplement["ca/fhh"][2], /重複する/);
   assert.match(atlasSupplement["p/transport"][2], /TRP\(分率\)＝1−FEPO₄÷100/);
+});
+
+test("retired theater bookmarks redirect to existing explanations without loops", async () => {
+  const redirects = await nextConfig.redirects!();
+  assert.equal(redirects.length, 11);
+  assert.equal(new Set(redirects.map(rule => rule.source)).size, 11);
+  const destinations = new Set(["/atlas/world", ...atlases.flatMap(atlas => atlas.topics.map(topic => `/atlas/${atlas.id}/${topic.id}`))]);
+  for (const rule of redirects) {
+    assert.ok(destinations.has(rule.destination), rule.destination);
+    assert.equal(rule.permanent, true);
+  }
 });
 
 test("every theme retains concise points and adds its own mechanism and pitfall", () => {

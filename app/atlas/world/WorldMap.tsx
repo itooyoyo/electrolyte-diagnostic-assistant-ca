@@ -1,6 +1,5 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import Link from 'next/link';
 import {states,substances,mapSources,stageFlows,type StateId,type Organ} from '@/data/atlasWorld';
 import OrganDetail from './OrganDetail';
 import styles from './world.module.css';
@@ -55,5 +54,5 @@ export default function WorldMap(){
  </div><p className={styles.status} role="status">{notice}</p>
  <h2>臓器から、細胞の中へ</h2><p className={styles.note}>臓器を選ぶと受容体・輸送体の模式図を開きます。</p><div className={styles.organs}>{organs.map(o=><button key={o.id} aria-pressed={organ===o.id&&detail} onClick={()=>choose(o.id)}>{o.label}を拡大</button>)}</div>{detail&&<section className={styles.detail} aria-label="臓器詳細"><button onClick={()=>setDetail(false)}>詳細を閉じる</button><OrganDetail organ={organ}/></section>}
  <p className={styles.warning}>成人の定性的な教育モデルです。矢印は作用の方向を示し、血中濃度の最終値や治療効果の予測ではありません。CKD・Mg欠乏・受容体異常・薬剤などでは反応が変わります。PTHから腸管への作用は活性型VitDを介し、破骨細胞への作用は骨芽細胞系細胞などを介します。</p>
- <p><Link href="/atlas/theater">関連する病態シアター10章 →</Link></p><details className={styles.sources}><summary>この模式図の根拠と読み方</summary><p>既存図の転載ではなく、生理学的関係から再構成した独自SVGです。25(OH)Dと活性型1,25(OH)₂Dを区別し、ここでは後者を表示。肝での25水酸化・皮膚での合成は省略しています。</p>{mapSources.map(([label,url])=><p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}</details></>;
+ <details className={styles.sources}><summary>この模式図の根拠と読み方</summary><p>既存図の転載ではなく、生理学的関係から再構成した独自SVGです。25(OH)Dと活性型1,25(OH)₂Dを区別し、ここでは後者を表示。肝での25水酸化・皮膚での合成は省略しています。</p>{mapSources.map(([label,url])=><p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}</details></>;
 }
