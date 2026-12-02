@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {atlases} from '../data/atlas.ts';
+import {atlasCategories} from '../data/atlasNavigation.ts';
+import {stageFlows,states,substances} from '../data/atlasWorld.ts';
+test('v3 navigation covers every preserved topic and no broken topic',()=>{const expected=new Set(atlases.flatMap(a=>a.topics.map(t=>`${a.id}/${t.id}`)));const actual=new Set(atlasCategories.flatMap(c=>c.branches.flatMap(b=>[...b.paths])));assert.deepEqual(actual,expected);assert.equal(atlasCategories.length+1,7);});
+test('FGF23 excess never animates PTH bone stimulation as its causal path',()=>{for(const stage of stageFlows.fgf23){assert.ok(!stage.includes('pthBone'));assert.ok(!stage.includes('pthKidney'));}assert.ok(stageFlows.fgf23[2].includes('pUrine'));});
+test('low Ca response separates bone release from urinary P loss',()=>{assert.ok(stageFlows['low-ca'][1].includes('boneRelease'));assert.ok(stageFlows['low-ca'][2].includes('pUrine'));assert.ok(stageFlows['low-ca'][3].includes('absorb'));});
+test('low active D animation shows reduced gut absorption before compensatory PTH',()=>{assert.deepEqual(stageFlows['low-d'][1],['absorb']);assert.ok(stageFlows['low-d'][2].includes('pthKidney'));assert.match(states.find(s=>s.id==='low-d')!.trigger,/低Ca.*代償性PTH/);});
+test('each physiological state has exactly four explicitly assigned stages',()=>{assert.equal(states.length,6);for(const s of states){assert.equal(s.steps.length,4);assert.equal(stageFlows[s.id].length,4);}});
+test('five substances have unique visual identities',()=>{assert.equal(new Set(substances.map(s=>s.symbol)).size,5);assert.equal(new Set(substances.map(s=>s.color)).size,5);});
