@@ -1,7 +1,7 @@
 .panel { background:#fff; color:#18364a; border:1px solid #d7e4e9; border-radius:24px; padding:clamp(16px,3vw,28px); }
 .panel h2 { margin:0 0 8px; font-size:clamp(21px,3vw,28px); line-height:1.35; }
 .panel p { line-height:1.8; }
-.diagram { display:block; width:100%; max-width:560px; height:auto; margin:16px auto; overflow:visible; }
+.diagram { display:block; width:100%; max-width:560px; height:auto; margin:16px auto; overflow:hidden; }
 .diagram text { font-family:Arial,"Yu Gothic",sans-serif; fill:#18364a; font-size:13px; }
 .diagram .heading { font-size:16px; font-weight:700; }
 .diagram .small { font-size:11px; }

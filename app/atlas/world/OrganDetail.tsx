@@ -34,7 +34,7 @@ function Kidney() {
     <text x="245" y="452">集合管</text><text x="245" y="474">AVP / AQP2</text>
     <rect x="22" y="458" width="204" height="105" rx="12" fill="#fff8e8" stroke="#e8cf92" />
     <text x="32" y="479">近位：活性型VitDの調節</text><text x="32" y="502">PTH → CYP27B1 ↑</text><text x="32" y="525">FGF23 → CYP27B1 ↓</text><text x="32" y="548">FGF23 → CYP24A1 ↑</text>
-    <Mineral x={307} y={558} kind="p" /><text x="243" y="589">回収されないP → 尿</text>
+    <Mineral x={307} y={558} kind="p" /><text x="340" y="589" textAnchor="end">回収されないP → 尿</text>
   </svg>;
 }
 
