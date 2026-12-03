@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AtlasNavigation } from "@/components/AtlasNavigation";
+import { DiagnosisSession } from "@/components/DiagnosisSession";
 
 export const metadata: Metadata = {
-  title: "電解質異常診断支援（Ca）｜Medical Hub",
-  description: "補正Ca、症状、緊急度、初期検査を整理する医療従事者向け診療支援ツール",
+  title: "Ca・Pアトラス｜Ca診断支援",
+  description: "Ca・P代謝の統合病態マップ・専門解説と、独立したCa異常診断支援",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ja"><body>{children}</body></html>;
+  return <html lang="ja"><body><DiagnosisSession><AtlasNavigation />{children}</DiagnosisSession></body></html>;
 }

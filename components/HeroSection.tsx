@@ -9,7 +9,7 @@ export function HeroSection() {
         <p className="subtitle">Calcium Disorder Navigator</p>
         <p className="lead">研修医から専門医まで、補正Ca・症状・緊急度を30秒で整理する初期対応ナビゲーター。</p>
         <div className="hero-actions">
-          <a className="primary-button" href="#step1">初期評価を開始 <span>↓</span></a>
+          <a className="primary-button" href="#case-input">初期評価を開始 <span>↓</span></a>
           <span className="privacy-note">ブラウザ内処理 · 保存・送信なし</span>
         </div>
       </div>

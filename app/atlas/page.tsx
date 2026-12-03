@@ -16,8 +16,8 @@ function WorldPreview() {
 
 export default function AtlasIndex() {
   return <main className={styles.canvas}><div className={styles.shell}>
-    <Link className={styles.back} href="/">← Ca診断支援</Link>
     <header className={styles.heading}><p className={styles.eyebrow}>CALCIUM & PHOSPHATE ATLAS</p><h1>Ca・Pアトラス</h1><p>なぜ、この検査値になるのか。臓器のつながりから見つける。</p></header>
+    <Link href="/" className={styles.diagnosis}><div><span className={styles.eyebrow}>CALCIUM ASSESSMENT</span><h2>Ca異常診断支援</h2><p>Ca・症状・緊急度を確認し、診断候補と初期対応を整理する。</p></div><span className={styles.pill}>診断支援を開く →</span></Link>
     <nav aria-label="アトラスの7つの入口">
       <Link href="/atlas/world" className={styles.world} data-atlas-entry="world"><div><span className={styles.eyebrow}>EXPLORE THE CONNECTIONS</span><h2>Ca・P代謝の世界</h2><p>Ca・P・PTH・活性型VitD・FGF23。<br/>同じ地図で、調節のしくみと病態の違いを探る。</p><span className={styles.pill}>統合病態マップを開く →</span></div><WorldPreview/></Link>
       <h2 className={styles.sectionTitle}>気になる変化から、ひとつ選ぶ</h2>

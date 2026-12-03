@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import {
   actionUrgencyLabel, buildActionCenter, createEmptyActionCenterInput,
 } from "@/lib/action-center/actionCenterLogic";
-import type { ActionCenterInput, CauseTreatmentPlan, DiagnosticCard } from "@/lib/action-center/types";
+import type { CauseTreatmentPlan, DiagnosticCard } from "@/lib/action-center/types";
 import type { DifferentialInput, LabPattern, PthInterpretation } from "@/lib/differentialTypes";
 import { validateCalciumInputs, type CalciumInputWarning } from "@/lib/calciumInputValidation";
 import { getSymptomPanelState, toggleCalciumSymptomSelection } from "@/lib/calciumSymptomLogic";
@@ -12,6 +12,10 @@ import { assessDifferential } from "@/lib/differentialLogic";
 import { commonRedFlags, hypercalcemiaSymptomGroups, hypocalcemiaSymptomGroups, symptomLabelMap, type SymptomGroup } from "@/data/calciumSymptoms";
 import { buildTodaysPlan } from "@/lib/todaysPlanLogic";
 import { TodaysPlan } from "@/components/TodaysPlan";
+import { useDiagnosisSession } from "@/components/DiagnosisSession";
+import { DiagnosisAtlasLinks } from "@/components/DiagnosisAtlasLinks";
+import Link from "next/link";
+import { showPolyuriaExplanation } from "@/data/diagnosisAtlasLinks";
 
 const urgencyClass = { emergency: "emergency", high: "high", medium: "medium", low: "low", pending: "pending" };
 const priorityLabel = { high: "優先度：高", medium: "優先度：中", low: "優先度：低", pending: "判定保留" };
@@ -46,6 +50,7 @@ function DiagnosticResultCard({ card }: { card: DiagnosticCard }) {
       </div>
       {card.caution && <p className="diagnostic-caution">注意：{card.caution}</p>}
     </details>
+    <DiagnosisAtlasLinks id={card.id} />
   </article>;
 }
 
@@ -100,7 +105,7 @@ function CausePlanDetails({ plan }: { plan: CauseTreatmentPlan }) {
 }
 
 export function ActionCenter() {
-  const [input, setInput] = useState<ActionCenterInput>(createEmptyActionCenterInput);
+  const { input, setInput } = useDiagnosisSession();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [showAllDiagnoses, setShowAllDiagnoses] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -237,6 +242,7 @@ export function ActionCenter() {
       {validationWarnings.length > 0 && <aside className="validation-summary" role="status"><strong>入力値に確認が必要な項目があります</strong><p>{validationWarnings.map((warning) => warning.short).join("／")}</p></aside>}
       {visibleDiagnoses.length ? <div className="diagnostic-card-list">{visibleDiagnoses.map((card) => <DiagnosticResultCard key={card.id} card={card} />)}</div> : <p className="diagnostic-empty">総CaとAlbを入力すると、理由・支持所見・矛盾所見・不足情報を含む鑑別を表示します。</p>}
       {result.diagnoses.length > 3 && <button type="button" className="show-more-diagnoses" onClick={() => setShowAllDiagnoses(!showAllDiagnoses)} aria-expanded={showAllDiagnoses}>{showAllDiagnoses ? "その他の鑑別を閉じる" : `その他の鑑別を表示（${result.diagnoses.length - 3}件）`}</button>}
+      {showPolyuriaExplanation(panelMode, input.symptoms) && <p>症状を理解する学習用解説：<Link href="/atlas/ca/polyuria">高Caと多尿（ROMK・AQP2） →</Link>。多尿の原因を確定するものではありません。</p>}
 
     </section>
 
